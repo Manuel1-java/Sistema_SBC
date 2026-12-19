@@ -123,7 +123,7 @@ function porcentajeMeta(f) {
 <template>
   <div>
     <div class="page-header">
-      <div>
+      <div class="header-copy">
         <h1 class="page-title">Festividades, Cooperaciones y Apoyos</h1>
         <p class="page-subtitle">
           Aportaciones en efectivo y participaciones en especie o trabajo
@@ -147,7 +147,7 @@ function porcentajeMeta(f) {
     </div>
 
     <div class="kpi-row">
-      <div class="card kpi-mini">
+      <div class="card kpi-mini kpi-highlight">
         <span>Total registrado (vista 2026)</span>
         <strong>{{ formatCurrency(totalEfectivoMuestra) }}</strong>
       </div>
@@ -199,7 +199,7 @@ function porcentajeMeta(f) {
       <section class="card">
         <h2 class="card-title" style="margin-bottom: 12px;">Historial de cooperaciones en efectivo</h2>
         <div class="table-wrap">
-          <table class="data-table">
+          <table class="data-table fest-table">
             <thead>
               <tr>
                 <th>Ciudadano</th>
@@ -213,9 +213,9 @@ function porcentajeMeta(f) {
               <tr v-for="(c, i) in cooperacionesAll" :key="i">
                 <td><strong>{{ c.ciudadano }}</strong><div class="sub">{{ c.citizenId }}</div></td>
                 <td>{{ c.festividad }}</td>
-                <td>{{ c.fecha }}</td>
+                <td class="nowrap-cell">{{ c.fecha }}</td>
                 <td>{{ c.recibio }}</td>
-                <td><strong style="color: var(--primary);">{{ formatCurrency(c.monto) }}</strong></td>
+                <td><strong class="monto-val">{{ formatCurrency(c.monto) }}</strong></td>
               </tr>
             </tbody>
           </table>
@@ -260,7 +260,7 @@ function porcentajeMeta(f) {
       <section class="card">
         <h2 class="card-title" style="margin-bottom: 12px;">Apoyos registrados</h2>
         <div class="table-wrap">
-          <table class="data-table">
+          <table class="data-table fest-table">
             <thead>
               <tr>
                 <th>Ciudadano</th>
@@ -276,7 +276,7 @@ function porcentajeMeta(f) {
                 <td><span class="badge badge-primary">{{ a.modalidad }}</span></td>
                 <td>{{ a.festividad }}</td>
                 <td>{{ a.descripcion }}</td>
-                <td>{{ a.fecha }}</td>
+                <td class="nowrap-cell">{{ a.fecha }}</td>
               </tr>
             </tbody>
           </table>
@@ -350,8 +350,14 @@ function porcentajeMeta(f) {
 </template>
 
 <style scoped>
+.header-copy {
+  min-width: 0;
+}
+
 .tabs-pill {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
@@ -361,6 +367,7 @@ function porcentajeMeta(f) {
 .tabs-pill button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   border: none;
   background: transparent;
@@ -368,15 +375,18 @@ function porcentajeMeta(f) {
   border-radius: var(--radius-pill);
   font-size: 13px;
   font-weight: 600;
+  white-space: nowrap;
   color: var(--text-secondary);
   cursor: pointer;
 }
+.tabs-pill button :deep(svg) { flex-shrink: 0; }
 .tabs-pill button.active { background: var(--primary-soft); color: var(--primary); }
 
 .toast-ok {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  max-width: 100%;
   background: var(--success-bg);
   color: var(--success-text);
   border: 1px solid #B7E1C4;
@@ -386,6 +396,7 @@ function porcentajeMeta(f) {
   font-weight: 600;
   margin-bottom: 14px;
 }
+.toast-ok :deep(svg) { flex-shrink: 0; }
 
 .error-box {
   display: flex;
@@ -399,29 +410,149 @@ function porcentajeMeta(f) {
   font-size: 12.5px;
   font-weight: 600;
 }
+.error-box :deep(svg) { flex-shrink: 0; }
 
-.kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px; }
-.kpi-mini { padding: 14px 18px; display: flex; flex-direction: column; }
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.kpi-mini {
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
 .kpi-mini span { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
-.kpi-mini strong { font-size: 26px; color: var(--primary); margin-top: 2px; }
+.kpi-mini strong { font-size: 26px; color: var(--primary); margin-top: 2px; overflow-wrap: break-word; }
 
-.two-col { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 18px; align-items: start; }
-.card-title { margin: 0; font-size: 15.5px; font-weight: 700; }
-.form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.two-col {
+  display: grid;
+  grid-template-columns: minmax(270px, 330px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.two-col > *,
+.fest-grid > * {
+  min-width: 0;
+}
+.form-control {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.card-title { margin: 0; font-size: 15.5px; font-weight: 700; overflow-wrap: break-word; }
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
 .mt-8 { margin-top: 8px; }
 .mt-12 { margin-top: 12px; }
 .mt-14 { margin-top: 14px; }
 .full-btn { width: 100%; }
 .sub { font-size: 11.5px; color: var(--text-muted); }
 
-.fest-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.fest-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.fest-amount { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; }
-.fest-footer { display: flex; justify-content: space-between; gap: 8px; }
+.table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.nowrap-cell { white-space: nowrap; }
+.monto-val { color: var(--primary); white-space: nowrap; }
+
+.fest-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.fest-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 8px;
+}
+.fest-top .card-title { min-width: 0; }
+.fest-amount {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.fest-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
 .progress-track { height: 8px; border-radius: 999px; background: var(--surface-muted); overflow: hidden; }
 .progress-fill { height: 100%; background: var(--primary); border-radius: 999px; }
 
-@media (max-width: 960px) {
-  .kpi-row, .two-col, .fest-grid { grid-template-columns: 1fr; }
+@media (max-width: 1100px) {
+  .two-col { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 768px) {
+  .kpi-mini { padding: 13px 14px; }
+  .kpi-mini strong { font-size: 22px; }
+}
+
+@media (max-width: 640px) {
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .tabs-pill {
+    display: flex;
+    width: 100%;
+    border-radius: var(--radius-md);
+  }
+  .tabs-pill button {
+    flex: 1 1 auto;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    min-height: 40px;
+  }
+  .fest-grid { grid-template-columns: 1fr; }
+  .fest-table { min-width: 520px; }
+  .full-btn {
+    min-height: 42px;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 600px) {
+  .kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .kpi-highlight {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px 12px;
+  }
+  .kpi-highlight strong { margin-top: 0; font-size: 24px; }
+}
+
+@media (max-width: 480px) {
+  .form-grid-2 { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 400px) {
+  .tabs-pill button {
+    font-size: 12px;
+    padding: 8px 8px;
+  }
+  .kpi-mini strong { font-size: 20px; }
 }
 </style>

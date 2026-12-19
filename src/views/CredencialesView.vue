@@ -125,12 +125,12 @@ function imprimir() {
       <section class="preview-stage">
         <div class="stage-meta no-print">
           <span>Vista previa de diseño</span>
-          <span class="badge badge-neutral">Referencia estándar ID-1 · 85.60 × 53.98 mm</span>
+          <span class="badge badge-neutral badge-wrap">Referencia estándar ID-1 · 85.60 × 53.98 mm</span>
         </div>
 
         <div class="cards-stack">
           <!-- Frente -->
-          <div>
+          <div class="card-slot">
             <div class="face-label no-print">01 · Frente</div>
             <div class="id-card">
               <div class="id-front-header">
@@ -177,7 +177,7 @@ function imprimir() {
           </div>
 
           <!-- Reverso -->
-          <div>
+          <div class="card-slot">
             <div class="face-label no-print">02 · Reverso</div>
             <div class="id-card">
               <div class="id-back-header">
@@ -327,6 +327,11 @@ function imprimir() {
   align-items: start;
 }
 
+.preview-stage,
+aside.card {
+  min-width: 0;
+}
+
 .preview-stage {
   background: var(--surface-muted);
   border: 1px solid var(--border);
@@ -346,11 +351,24 @@ function imprimir() {
   color: var(--text-secondary);
 }
 
+.badge-wrap {
+  white-space: normal;
+  line-height: 1.3;
+  text-align: left;
+  max-width: 100%;
+}
+
 .cards-stack {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 20px;
+}
+
+.card-slot {
+  width: 100%;
+  max-width: 428px;
+  min-width: 0;
 }
 
 .face-label {
@@ -363,8 +381,8 @@ function imprimir() {
 }
 
 .id-card {
-  width: 428px;
-  max-width: 100%;
+  width: 100%;
+  max-width: 428px;
   min-height: 270px;
   background: #FFFFFF;
   border-radius: 14px;
@@ -398,6 +416,7 @@ function imprimir() {
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.03em;
+  overflow-wrap: break-word;
 }
 
 .id-sub {
@@ -451,6 +470,7 @@ function imprimir() {
   font-weight: 800;
   color: var(--text-main);
   line-height: 1.2;
+  overflow-wrap: break-word;
 }
 
 .id-status-line {
@@ -463,6 +483,7 @@ function imprimir() {
 .id-extra {
   font-size: 11px;
   color: var(--text-secondary);
+  overflow-wrap: anywhere;
 }
 
 .id-extra span {
@@ -472,7 +493,8 @@ function imprimir() {
 
 .id-bottom-meta {
   display: flex;
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 12px 24px;
   margin-top: auto;
   padding-top: 16px;
 }
@@ -492,6 +514,8 @@ function imprimir() {
   font-weight: 700;
   letter-spacing: 0.06em;
   display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
   justify-content: space-between;
 }
 
@@ -519,13 +543,17 @@ function imprimir() {
 }
 
 .barcode-wrap {
+  width: 100%;
+  max-width: 100%;
   text-align: center;
 }
 
 .barcode-svg {
-  width: 190px;
+  width: 100%;
+  max-width: 190px;
   height: 30px;
   display: block;
+  margin: 0 auto;
 }
 
 .barcode-text {
@@ -542,7 +570,8 @@ function imprimir() {
 }
 
 .sig-area {
-  width: 170px;
+  width: 100%;
+  max-width: 170px;
   margin: 4px auto 6px;
   font-size: 10.5px;
   font-weight: 600;
@@ -575,7 +604,7 @@ function imprimir() {
   margin-bottom: 14px;
 }
 
-.panel-icon { color: var(--primary); margin-top: 2px; }
+.panel-icon { color: var(--primary); margin-top: 2px; flex-shrink: 0; }
 .card-title { margin: 0; font-size: 16px; font-weight: 700; }
 .card-hint { margin: 2px 0 0; font-size: 12px; color: var(--text-muted); }
 
@@ -593,6 +622,11 @@ function imprimir() {
   border-bottom: 1px solid #EDF1EF;
   font-size: 13px;
   cursor: pointer;
+}
+
+.toggle-row span {
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .toggle-row:last-child { border-bottom: none; }
@@ -642,7 +676,7 @@ function imprimir() {
   margin-top: 16px;
 }
 
-.full-btn { width: 100%; }
+.full-btn { width: 100%; min-height: 42px; }
 
 .modal-overlay {
   position: fixed;
@@ -661,6 +695,7 @@ function imprimir() {
   max-width: 720px;
   padding: 20px;
   max-height: 85vh;
+  max-height: 90dvh;
   overflow-y: auto;
 }
 
@@ -668,6 +703,7 @@ function imprimir() {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
   margin-bottom: 14px;
 }
 
@@ -676,6 +712,13 @@ function imprimir() {
   background: transparent;
   cursor: pointer;
   color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 6px;
+  border-radius: var(--radius-sm);
 }
 
 .batch-grid {
@@ -704,21 +747,86 @@ function imprimir() {
   flex-direction: column;
   gap: 2px;
   font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
 .mini-cred-body span { color: var(--text-muted); font-size: 11px; }
 
-@media (max-width: 1000px) {
+@media (max-width: 1120px) {
   .cred-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .preview-stage { padding: 14px 12px; }
+  .modal-box { padding: 16px; }
 }
 
 @media (max-width: 600px) {
   .batch-grid { grid-template-columns: 1fr; }
 }
 
+@media (max-width: 520px) {
+  .id-card {
+    min-height: 0;
+    border-radius: 12px;
+  }
+  .id-front-header {
+    padding: 10px 12px;
+    gap: 9px;
+  }
+  .id-crest {
+    width: 30px;
+    height: 30px;
+  }
+  .id-muni {
+    font-size: 9.5px;
+    line-height: 1.25;
+  }
+  .id-sub {
+    font-size: 10.5px;
+  }
+  .id-front-body {
+    padding: 14px 12px;
+    gap: 11px;
+  }
+  .id-photo {
+    width: 62px;
+    height: 78px;
+  }
+  .id-citizen-name {
+    font-size: 14px;
+  }
+  .id-status-line {
+    font-size: 11px;
+    margin-bottom: 4px;
+  }
+  .id-extra {
+    font-size: 10.5px;
+  }
+  .id-bottom-meta {
+    padding-top: 10px;
+    gap: 10px 16px;
+  }
+  .id-mono {
+    font-size: 12.5px;
+  }
+  .id-back-header {
+    padding: 8px 12px;
+    font-size: 9.5px;
+  }
+  .id-back-body {
+    padding: 14px 12px;
+  }
+  .qr-svg {
+    width: 74px;
+    height: 74px;
+  }
+}
+
 @media print {
   .cred-grid { display: block; }
   .preview-stage { border: none; background: transparent; padding: 0; }
-  .id-card { box-shadow: none; margin-bottom: 20px; break-inside: avoid; }
+  .card-slot { width: 428px; max-width: none; }
+  .id-card { width: 428px; min-height: 270px; box-shadow: none; margin-bottom: 20px; break-inside: avoid; }
 }
 </style>

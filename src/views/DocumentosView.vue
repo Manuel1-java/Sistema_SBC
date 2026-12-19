@@ -408,24 +408,26 @@ function imprimir() {
           <h3 class="card-title">Historial de documentos emitidos (muestra)</h3>
           <button type="button" class="icon-btn" @click="showHistory = false"><X :size="18" /></button>
         </div>
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Folio</th>
-              <th>Tipo</th>
-              <th>Fecha</th>
-              <th>Detalle</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="doc in historialEmitidos" :key="doc.folio">
-              <td><strong>{{ doc.folio }}</strong></td>
-              <td><span class="badge badge-primary">{{ doc.tipo }}</span></td>
-              <td>{{ doc.fecha }}</td>
-              <td>{{ doc.detalle }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Folio</th>
+                <th>Tipo</th>
+                <th>Fecha</th>
+                <th>Detalle</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="doc in historialEmitidos" :key="doc.folio">
+                <td><strong>{{ doc.folio }}</strong></td>
+                <td><span class="badge badge-primary">{{ doc.tipo }}</span></td>
+                <td>{{ doc.fecha }}</td>
+                <td>{{ doc.detalle }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
@@ -462,13 +464,19 @@ function imprimir() {
 
 .docs-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(360px, 1fr);
+  grid-template-columns: minmax(0, 1.08fr) minmax(320px, 1fr);
   gap: 18px;
   align-items: start;
 }
 
+.left-col,
+.sheet-wrap {
+  min-width: 0;
+}
+
 .card-head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
@@ -480,6 +488,12 @@ function imprimir() {
 .mt-10 { margin-top: 10px; }
 .mt-12 { margin-top: 12px; }
 .mt-16 { margin-top: 16px; }
+
+.table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
 
 .dest-radios {
   display: flex;
@@ -505,7 +519,7 @@ function imprimir() {
   font-weight: 600;
 }
 
-.radio-chip input { accent-color: var(--primary); }
+.radio-chip input { accent-color: var(--primary); flex-shrink: 0; }
 
 .toggle-row {
   display: flex;
@@ -517,6 +531,11 @@ function imprimir() {
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
+}
+
+.toggle-row span {
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .switch-input {
@@ -545,17 +564,18 @@ function imprimir() {
 
 .mini-kpi-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
 .mini-kpi {
-  padding: 10px;
+  padding: 10px 8px;
   border-radius: var(--radius-sm);
   text-align: center;
   font-size: 11.5px;
   display: flex;
   flex-direction: column;
+  overflow-wrap: break-word;
 }
 .mini-kpi strong { font-size: 20px; margin-top: 2px; }
 .mini-kpi.ok { background: var(--success-bg); color: var(--success-text); }
@@ -578,8 +598,10 @@ function imprimir() {
 
 .sheet-toolbar {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   margin-bottom: 10px;
   font-size: 12px;
   font-weight: 600;
@@ -594,6 +616,7 @@ function imprimir() {
   color: #111827;
   font-size: 12px;
   line-height: 1.55;
+  overflow-wrap: break-word;
 }
 
 .folio-top {
@@ -638,13 +661,17 @@ function imprimir() {
 
 .sig-seal-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-around;
+  gap: 20px;
   margin: 26px 0 16px;
 }
 
 .sig-col {
-  width: 190px;
+  width: 100%;
+  max-width: 190px;
+  flex: 1 1 150px;
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -656,6 +683,7 @@ function imprimir() {
 .seal-circle {
   width: 70px;
   height: 70px;
+  flex-shrink: 0;
   border-radius: 50%;
   border: 1.5px dashed #9AA5A0;
   display: grid;
@@ -673,7 +701,9 @@ function imprimir() {
 
 .talon-head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
+  gap: 4px 10px;
   font-size: 10.5px;
   margin-bottom: 12px;
 }
@@ -706,6 +736,9 @@ function imprimir() {
   border-radius: var(--radius-md);
   width: 100%;
   max-width: 600px;
+  max-height: 85vh;
+  max-height: 90dvh;
+  overflow-y: auto;
   padding: 20px;
 }
 
@@ -713,18 +746,67 @@ function imprimir() {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
   margin-bottom: 12px;
 }
 
-.icon-btn { border: none; background: transparent; cursor: pointer; color: var(--text-secondary); }
+.icon-btn {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 6px;
+  border-radius: var(--radius-sm);
+}
 
-@media (max-width: 1024px) {
-  .docs-grid, .doc-tabs { grid-template-columns: 1fr; }
+@media (max-width: 1120px) {
+  .docs-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .header-actions {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .header-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 42px;
+  }
+  .doc-tabs { grid-template-columns: 1fr; }
+  .sheet-wrap { padding: 10px; }
+  .print-sheet { padding: 18px 14px; }
+  .modal-box { padding: 16px; }
+}
+
+@media (max-width: 520px) {
+  .form-grid-2 { grid-template-columns: 1fr; }
+  .talon-fields { grid-template-columns: 1fr; gap: 10px; }
+  .sig-seal-row { flex-direction: column; align-items: center; }
+}
+
+@media (max-width: 420px) {
+  .mini-kpi-row { gap: 6px; }
+  .mini-kpi { padding: 8px 5px; font-size: 10.5px; }
+  .mini-kpi strong { font-size: 18px; }
 }
 
 @media print {
   .docs-grid { display: block; }
   .sheet-wrap { border: none; background: transparent; padding: 0; }
   .print-sheet { box-shadow: none; padding: 0; }
+  .sig-seal-row { flex-direction: row; flex-wrap: nowrap; }
+  .talon-fields { grid-template-columns: repeat(3, 1fr); gap: 14px; }
 }
 </style>

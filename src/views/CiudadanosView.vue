@@ -471,6 +471,8 @@ function irCredencial(id) {
 <style scoped>
 .tabs-pill {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
@@ -481,6 +483,7 @@ function irCredencial(id) {
 .tab-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 7px;
   border: none;
   background: transparent;
@@ -489,6 +492,7 @@ function irCredencial(id) {
   border-radius: var(--radius-pill);
   font-size: 13px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -506,6 +510,15 @@ function irCredencial(id) {
   border-radius: var(--radius-md);
   margin-bottom: 16px;
   font-size: 13.5px;
+}
+
+.alert :deep(svg) {
+  flex-shrink: 0;
+}
+
+.alert span {
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .alert-success {
@@ -533,11 +546,17 @@ function irCredencial(id) {
   align-items: start;
 }
 
+.form-col,
+.side-list {
+  min-width: 0;
+}
+
 .card-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px 12px;
   margin-bottom: 16px;
 }
 
@@ -566,6 +585,12 @@ function irCredencial(id) {
 .mt-12 { margin-top: 12px; }
 .mt-14 { margin-top: 14px; }
 .mt-16 { margin-top: 16px; }
+
+.table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
 
 .field-hint {
   margin-top: 4px;
@@ -605,6 +630,7 @@ function irCredencial(id) {
 
 .radio-card input {
   accent-color: var(--primary);
+  flex-shrink: 0;
 }
 
 .muted-cell {
@@ -616,9 +642,13 @@ function irCredencial(id) {
   background: transparent;
   color: var(--text-secondary);
   padding: 6px;
+  min-width: 34px;
+  min-height: 34px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .icon-btn:hover {
@@ -628,6 +658,7 @@ function irCredencial(id) {
 
 .form-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 10px;
   margin-top: 18px;
@@ -656,6 +687,10 @@ function irCredencial(id) {
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
+.recent-row > div {
+  min-width: 0;
+}
+
 .recent-row:hover {
   border-color: #B7D4C8;
   background: #FAFCFB;
@@ -665,6 +700,7 @@ function irCredencial(id) {
   font-weight: 600;
   font-size: 13px;
   color: var(--text-main);
+  overflow-wrap: break-word;
 }
 
 .recent-meta {
@@ -685,8 +721,8 @@ function irCredencial(id) {
 
 .search-wrap {
   position: relative;
-  flex: 1;
-  min-width: 240px;
+  flex: 1 1 240px;
+  min-width: min(240px, 100%);
 }
 
 .search-icon {
@@ -710,6 +746,7 @@ function irCredencial(id) {
   display: flex;
   align-items: center;
   gap: 8px;
+  white-space: nowrap;
 }
 
 .link-btn {
@@ -734,19 +771,69 @@ function irCredencial(id) {
   padding: 24px !important;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1100px) {
   .ciudadanos-grid {
     grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 900px) {
+  .form-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .tabs-pill {
+    display: flex;
+    width: 100%;
+    border-radius: var(--radius-md);
+  }
+  .tab-btn {
+    flex: 1 1 auto;
+    white-space: normal;
+    text-align: center;
+    padding: 9px 10px;
+    font-size: 12.5px;
+  }
   .form-grid-3,
   .radio-group {
     grid-template-columns: 1fr;
   }
   .span-2 {
     grid-column: span 1;
+  }
+  .btn-sm {
+    margin-left: 0;
+    width: 100%;
+    justify-content: center;
+  }
+  .filter-select {
+    flex: 1 1 calc(50% - 5px);
+    min-width: 0;
+    width: 100%;
+  }
+  .form-actions {
+    flex-direction: column-reverse;
+  }
+  .form-actions .btn {
+    width: 100%;
+    justify-content: center;
+    min-height: 42px;
+  }
+}
+
+@media (max-width: 480px) {
+  .filter-select {
+    flex: 1 1 100%;
+  }
+  .recent-row {
+    flex-wrap: wrap;
   }
 }
 </style>

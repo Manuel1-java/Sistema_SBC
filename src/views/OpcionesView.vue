@@ -65,13 +65,13 @@ function handleReset() {
 <template>
   <div>
     <div class="page-header">
-      <div>
+      <div class="header-copy">
         <h1 class="page-title">Opciones y Usuarios</h1>
         <p class="page-subtitle">
           Configuración institucional, cuentas operativas y respaldo de datos de prueba
         </p>
       </div>
-      <span class="badge badge-neutral">
+      <span class="badge badge-neutral badge-wrap header-badge">
         <ShieldCheck :size="13" /> Acceso interno (no cuenta en las 9 entidades fuertes)
       </span>
     </div>
@@ -84,7 +84,7 @@ function handleReset() {
       <section class="card">
         <h2 class="card-title">Usuarios operativos del sistema</h2>
         <div class="table-wrap mt-12">
-          <table class="data-table">
+          <table class="data-table users-table">
             <thead>
               <tr>
                 <th>Nombre</th>
@@ -96,8 +96,8 @@ function handleReset() {
             <tbody>
               <tr v-for="u in usuarios" :key="u.id">
                 <td><strong>{{ u.nombre }}</strong></td>
-                <td>{{ u.usuario }}</td>
-                <td><span class="badge badge-primary">{{ u.rol }}</span></td>
+                <td class="nowrap-cell">{{ u.usuario }}</td>
+                <td><span class="badge badge-primary badge-wrap">{{ u.rol }}</span></td>
                 <td><span class="badge badge-success">{{ u.estado }}</span></td>
               </tr>
             </tbody>
@@ -112,7 +112,7 @@ function handleReset() {
             <option>Operador de actas</option>
             <option>Administrador / Síndica</option>
           </select>
-          <button type="button" class="btn btn-soft" @click="agregarUsuario">
+          <button type="button" class="btn btn-soft add-btn" @click="agregarUsuario">
             <Plus :size="15" /> Agregar
           </button>
         </div>
@@ -137,7 +137,7 @@ function handleReset() {
             <label class="form-label">Periodo</label>
             <input v-model="configMuni.periodo" type="text" class="form-control" />
           </div>
-          <button type="button" class="btn btn-primary mt-14" @click="avisar('Configuración guardada para la sesión.')">
+          <button type="button" class="btn btn-primary mt-14 save-btn" @click="avisar('Configuración guardada para la sesión.')">
             Guardar encabezado
           </button>
         </section>
@@ -162,10 +162,30 @@ function handleReset() {
 </template>
 
 <style scoped>
+.header-copy {
+  min-width: 0;
+}
+
+.badge-wrap {
+  white-space: normal;
+  line-height: 1.35;
+  text-align: left;
+  max-width: 100%;
+}
+
+.header-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+}
+.header-badge :deep(svg) { flex-shrink: 0; }
+
 .toast-ok {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  max-width: 100%;
   background: var(--success-bg);
   color: var(--success-text);
   border: 1px solid #B7E1C4;
@@ -175,16 +195,105 @@ function handleReset() {
   font-weight: 600;
   margin-bottom: 14px;
 }
-.opt-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr); gap: 18px; align-items: start; }
-.col-stack { display: flex; flex-direction: column; gap: 16px; }
+.toast-ok :deep(svg) { flex-shrink: 0; }
+
+.opt-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.opt-grid > *,
+.col-stack,
+.col-stack > * {
+  min-width: 0;
+}
+.col-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.form-control {
+  max-width: 100%;
+  min-width: 0;
+}
+
 .card-title { margin: 0; font-size: 15.5px; font-weight: 700; }
-.add-user-row { display: grid; grid-template-columns: 1.2fr 0.9fr 1.1fr auto; gap: 8px; }
-.hint { font-size: 12.5px; color: var(--text-secondary); margin: 8px 0 12px; }
+
+.table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.nowrap-cell { white-space: nowrap; }
+
+.add-user-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr) minmax(0, 1.1fr) auto;
+  gap: 8px;
+}
+.add-btn {
+  justify-content: center;
+}
+
+.hint {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  overflow-wrap: break-word;
+  margin: 8px 0 12px;
+}
 .btn-stack { display: flex; flex-direction: column; gap: 8px; }
 .mt-12 { margin-top: 12px; }
 .mt-14 { margin-top: 14px; }
 
-@media (max-width: 1024px) {
-  .opt-grid, .add-user-row { grid-template-columns: 1fr; }
+@media (max-width: 1400px) {
+  .add-user-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .add-btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 1080px) {
+  .opt-grid { grid-template-columns: 1fr; }
+  .col-stack {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+}
+
+@media (max-width: 768px) {
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+}
+
+@media (max-width: 720px) {
+  .col-stack {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 640px) {
+  .users-table { min-width: 520px; }
+  .save-btn,
+  .btn-stack .btn,
+  .add-btn {
+    width: 100%;
+    justify-content: center;
+    min-height: 42px;
+  }
+}
+
+@media (max-width: 560px) {
+  .add-user-row { grid-template-columns: 1fr; }
 }
 </style>

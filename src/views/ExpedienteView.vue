@@ -246,7 +246,7 @@ function generarCarta() {
           <span class="badge" :class="citizen.estado === 'Activo' ? 'badge-success' : 'badge-neutral'">
             {{ citizen.estado }}
           </span>
-          <span class="badge badge-primary">{{ citizen.residencia }}</span>
+          <span class="badge badge-primary badge-wrap">{{ citizen.residencia }}</span>
           <span class="badge badge-neutral">Mayor de 18 años</span>
         </div>
         <div class="profile-meta">
@@ -612,6 +612,13 @@ function generarCarta() {
 </template>
 
 <style scoped>
+.badge-wrap {
+  white-space: normal;
+  line-height: 1.3;
+  text-align: left;
+  max-width: 100%;
+}
+
 .edit-banner {
   margin-bottom: 16px;
   border-color: #B7D4C8;
@@ -621,6 +628,7 @@ function generarCarta() {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
   margin-bottom: 12px;
 }
 
@@ -632,6 +640,7 @@ function generarCarta() {
 
 .edit-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
   margin-top: 12px;
@@ -670,12 +679,14 @@ function generarCarta() {
   margin: 0;
   font-size: 22px;
   font-weight: 800;
+  overflow-wrap: break-word;
 }
 
 .profile-meta {
   margin-top: 6px;
   font-size: 13px;
   color: var(--text-secondary);
+  overflow-wrap: break-word;
 }
 
 .kpi-grid-4 {
@@ -685,7 +696,7 @@ function generarCarta() {
   margin-bottom: 18px;
 }
 
-.kpi-mini { padding: 16px 18px; }
+.kpi-mini { padding: 16px 18px; min-width: 0; }
 .kpi-label { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
 .kpi-val { font-size: 26px; font-weight: 800; margin: 4px 0 2px; }
 .kpi-note { font-size: 12px; color: var(--text-muted); }
@@ -725,6 +736,7 @@ function generarCarta() {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
 }
 
 .card-head {
@@ -738,6 +750,12 @@ function generarCarta() {
 
 .card-title { margin: 0; font-size: 15.5px; font-weight: 700; }
 .card-hint { margin: 2px 0 0; font-size: 12px; color: var(--text-muted); }
+
+.table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
 
 .link-btn {
   display: inline-flex;
@@ -757,7 +775,7 @@ function generarCarta() {
   color: var(--text-muted);
 }
 
-.chip-group { display: flex; gap: 6px; }
+.chip-group { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip-filter {
   border: 1px solid var(--border);
   background: var(--bg-app);
@@ -799,23 +817,28 @@ function generarCarta() {
   align-items: center;
 }
 
-.pin-icon { color: var(--primary); }
-.dom-main { font-weight: 600; font-size: 13px; margin-top: 6px; }
-.dom-ref { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.pin-icon { color: var(--primary); flex-shrink: 0; }
+.dom-main { font-weight: 600; font-size: 13px; margin-top: 6px; overflow-wrap: break-word; }
+.dom-ref { font-size: 12px; color: var(--text-muted); margin-top: 2px; overflow-wrap: break-word; }
 
 .coop-list { display: flex; flex-direction: column; gap: 10px; }
 .coop-row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  align-items: center;
-  gap: 10px;
+  align-items: flex-start;
+  gap: 8px 10px;
   padding-bottom: 10px;
   border-bottom: 1px solid #EDF1EF;
+}
+.coop-row > div {
+  min-width: 0;
+  flex: 1 1 180px;
 }
 .coop-row:last-child { border-bottom: none; padding-bottom: 0; }
 .coop-title { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .coop-meta { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
-.coop-amount { color: var(--primary); font-size: 14px; }
+.coop-amount { color: var(--primary); font-size: 14px; flex-shrink: 0; }
 
 .cred-mini {
   display: flex;
@@ -829,11 +852,13 @@ function generarCarta() {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
 }
 
 .qr-mini-box {
   width: 44px;
   height: 44px;
+  flex-shrink: 0;
   border-radius: 8px;
   background: var(--primary-soft);
   color: var(--primary);
@@ -856,6 +881,13 @@ function generarCarta() {
   background: transparent;
   cursor: pointer;
   color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 6px;
+  border-radius: var(--radius-sm);
 }
 
 .empty-cell {
@@ -866,15 +898,106 @@ function generarCarta() {
 
 .mt-12 { margin-top: 12px; }
 
-@media (max-width: 1024px) {
+@media (max-width: 1280px) {
+  .inline-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .inline-form .btn {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}
+
+@media (max-width: 1080px) {
   .kpi-grid-4,
-  .exp-grid,
+  .edit-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .exp-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .tab-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    padding-bottom: 2px;
+  }
+  .tab-bar button {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 640px) {
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .header-actions {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .header-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 42px;
+  }
+  .dom-grid {
+    grid-template-columns: 1fr;
+  }
+  .kpi-mini {
+    padding: 14px;
+  }
+  .kpi-val {
+    font-size: 22px;
+  }
+}
+
+@media (max-width: 560px) {
   .edit-grid,
   .inline-form {
     grid-template-columns: 1fr;
   }
-  .dom-grid {
+  .inline-form .btn {
+    justify-self: stretch;
+    justify-content: center;
+    min-height: 42px;
+  }
+  .profile-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .profile-avatar {
+    width: 52px;
+    height: 52px;
+    font-size: 18px;
+  }
+  .profile-name {
+    font-size: 19px;
+  }
+}
+
+@media (max-width: 480px) {
+  .kpi-grid-4 {
     grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .edit-actions {
+    flex-direction: column-reverse;
+  }
+  .edit-actions .btn {
+    width: 100%;
+    justify-content: center;
+    min-height: 42px;
   }
 }
 </style>

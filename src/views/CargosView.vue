@@ -81,7 +81,7 @@ function agregarAlCatalogo() {
 <template>
   <div>
     <div class="page-header">
-      <div>
+      <div class="header-copy">
         <h1 class="page-title">Cargos Escalafonarios</h1>
         <p class="page-subtitle">
           Control civil y religioso por periodo (área escolar marcada por confirmar)
@@ -193,7 +193,7 @@ function agregarAlCatalogo() {
         </div>
 
         <div v-if="activeTab === 'asignacion'" class="table-wrap">
-          <table class="data-table">
+          <table class="data-table cargos-table">
             <thead>
               <tr>
                 <th>Periodo</th>
@@ -206,14 +206,19 @@ function agregarAlCatalogo() {
             </thead>
             <tbody>
               <tr v-for="(row, i) in historialGlobal" :key="i">
-                <td>{{ row.periodo }}</td>
+                <td class="nowrap-cell">{{ row.periodo }}</td>
                 <td><strong>{{ row.ciudadano }}</strong><div class="sub">{{ row.citizenId }}</div></td>
                 <td>{{ row.area }}</td>
                 <td>{{ row.nombre }}</td>
                 <td><span class="badge" :class="row.estado === 'Activo' ? 'badge-primary' : 'badge-neutral'">{{ row.estado }}</span></td>
                 <td>
-                  <button type="button" class="link-btn" @click="router.push(`/ciudadanos/${row.citizenId}`)">
-                    <ArrowRight :size="14" />
+                  <button
+                    type="button"
+                    class="link-btn"
+                    title="Ver expediente"
+                    @click="router.push(`/ciudadanos/${row.citizenId}`)"
+                  >
+                    <ArrowRight :size="15" />
                   </button>
                 </td>
               </tr>
@@ -222,7 +227,7 @@ function agregarAlCatalogo() {
         </div>
 
         <div v-else class="table-wrap">
-          <table class="data-table">
+          <table class="data-table catalogo-table">
             <thead>
               <tr>
                 <th>Área / Origen</th>
@@ -233,7 +238,7 @@ function agregarAlCatalogo() {
             <tbody>
               <tr v-for="cat in catalogoFiltrado" :key="cat.id">
                 <td>
-                  <span class="badge" :class="cat.area.startsWith('Escuela') ? 'badge-warning' : 'badge-primary'">
+                  <span class="badge badge-wrap" :class="cat.area.startsWith('Escuela') ? 'badge-warning' : 'badge-primary'">
                     {{ cat.area }}
                   </span>
                 </td>
@@ -249,8 +254,14 @@ function agregarAlCatalogo() {
 </template>
 
 <style scoped>
+.header-copy {
+  min-width: 0;
+}
+
 .tabs-pill {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
@@ -260,6 +271,7 @@ function agregarAlCatalogo() {
 .tabs-pill button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   border: none;
   background: transparent;
@@ -267,15 +279,25 @@ function agregarAlCatalogo() {
   border-radius: var(--radius-pill);
   font-size: 13px;
   font-weight: 600;
+  white-space: nowrap;
   color: var(--text-secondary);
   cursor: pointer;
 }
+.tabs-pill button :deep(svg) { flex-shrink: 0; }
 .tabs-pill button.active { background: var(--primary-soft); color: var(--primary); }
+
+.badge-wrap {
+  white-space: normal;
+  line-height: 1.3;
+  text-align: left;
+  max-width: 100%;
+}
 
 .toast-ok {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  max-width: 100%;
   background: var(--success-bg);
   color: var(--success-text);
   border: 1px solid #B7E1C4;
@@ -285,6 +307,7 @@ function agregarAlCatalogo() {
   font-weight: 600;
   margin-bottom: 14px;
 }
+.toast-ok :deep(svg) { flex-shrink: 0; }
 
 .error-box {
   display: flex;
@@ -298,25 +321,109 @@ function agregarAlCatalogo() {
   font-size: 12.5px;
   font-weight: 600;
 }
+.error-box :deep(svg) { flex-shrink: 0; }
 
 .two-col {
   display: grid;
-  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  grid-template-columns: minmax(270px, 330px) minmax(0, 1fr);
   gap: 18px;
   align-items: start;
 }
-.card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+.two-col > .card {
+  min-width: 0;
+}
+.form-control {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 12px;
+  margin-bottom: 12px;
+}
+.card-head > * { min-width: 0; }
 .card-title { margin: 0; font-size: 15.5px; font-weight: 700; }
-.area-select { width: auto; min-width: 190px; }
-.form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.area-select {
+  width: auto;
+  min-width: min(190px, 100%);
+  max-width: 100%;
+}
+
+.table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.nowrap-cell { white-space: nowrap; }
+
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
 .mt-12 { margin-top: 12px; }
 .mt-14 { margin-top: 14px; }
 .full-btn { width: 100%; }
 .sub { font-size: 11px; color: var(--text-muted); }
 .muted { color: var(--text-secondary); }
-.link-btn { border: none; background: transparent; color: var(--primary); cursor: pointer; }
+.link-btn {
+  border: none;
+  background: transparent;
+  color: var(--primary);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: var(--radius-sm);
+}
+.link-btn:hover { background: var(--primary-soft); }
 
-@media (max-width: 960px) {
+@media (max-width: 1080px) {
   .two-col { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 680px) {
+  .cargos-table { min-width: 540px; }
+}
+
+@media (max-width: 640px) {
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .tabs-pill {
+    display: flex;
+    width: 100%;
+    border-radius: var(--radius-md);
+  }
+  .tabs-pill button {
+    flex: 1 1 auto;
+    white-space: normal;
+    text-align: center;
+    padding: 9px 10px;
+    font-size: 12.5px;
+    min-height: 40px;
+  }
+  .area-select {
+    width: 100%;
+    min-width: 0;
+  }
+  .full-btn {
+    min-height: 42px;
+    justify-content: center;
+  }
+  .catalogo-table { min-width: 440px; }
+}
+
+@media (max-width: 480px) {
+  .form-grid-2 { grid-template-columns: 1fr; }
 }
 </style>

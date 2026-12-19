@@ -111,7 +111,7 @@ function imprimirActa() {
         <section class="card">
           <div class="card-head">
             <h2 class="card-title">Datos generales del acta</h2>
-            <span class="badge badge-success">
+            <span class="badge badge-success badge-wrap">
               Pase de lista sincronizado ({{ presentesAsamblea }} presentes · {{ faltantesAsamblea }} faltantes · {{ quorumPorcentaje }}% quórum)
             </span>
           </div>
@@ -292,22 +292,24 @@ function imprimirActa() {
           </ol>
 
           <h3 class="sheet-section">Lista de asistencia anexa ({{ presentesAsamblea }} presentes)</h3>
-          <table class="sheet-table">
-            <thead>
-              <tr>
-                <th style="width: 90px;">ID</th>
-                <th>Nombre completo</th>
-                <th style="width: 130px;">Firma / Sello</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="c in presentesAnexo.slice(0, 6)" :key="c.id">
-                <td>{{ c.id }}</td>
-                <td>{{ fullName(c) }}</td>
-                <td></td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="sheet-table-wrap">
+            <table class="sheet-table">
+              <thead>
+                <tr>
+                  <th class="col-id">ID</th>
+                  <th>Nombre completo</th>
+                  <th class="col-sig">Firma / Sello</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="c in presentesAnexo.slice(0, 6)" :key="c.id">
+                  <td>{{ c.id }}</td>
+                  <td>{{ fullName(c) }}</td>
+                  <td></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
 
           <p class="sheet-closure">
             No habiendo más asuntos que tratar, se da por concluida la presente asamblea siendo las
@@ -346,10 +348,18 @@ function imprimirActa() {
   flex-wrap: wrap;
 }
 
+.badge-wrap {
+  white-space: normal;
+  line-height: 1.35;
+  text-align: left;
+  max-width: 100%;
+}
+
 .toast-ok {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  max-width: 100%;
   background: var(--success-bg);
   color: var(--success-text);
   border: 1px solid #B7E1C4;
@@ -360,11 +370,20 @@ function imprimirActa() {
   margin-bottom: 14px;
 }
 
+.toast-ok :deep(svg) {
+  flex-shrink: 0;
+}
+
 .acta-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(360px, 1fr);
+  grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
   gap: 18px;
   align-items: start;
+}
+
+.left-col,
+.sheet-wrap {
+  min-width: 0;
 }
 
 .card-head {
@@ -374,6 +393,10 @@ function imprimirActa() {
   justify-content: space-between;
   gap: 10px;
   margin-bottom: 14px;
+}
+
+.card-head > * {
+  min-width: 0;
 }
 
 .card-title { margin: 0; font-size: 16px; font-weight: 700; }
@@ -396,6 +419,12 @@ function imprimirActa() {
 .mt-10 { margin-top: 10px; }
 .mt-16 { margin-top: 16px; }
 
+.table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 .new-acuerdo-box {
   background: var(--bg-app);
   border: 1px solid var(--border);
@@ -406,6 +435,7 @@ function imprimirActa() {
 
 .new-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
   margin-top: 10px;
@@ -418,8 +448,10 @@ function imprimirActa() {
 }
 
 .acuerdo-item {
-  display: flex;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  grid-template-areas: 'num fields del';
+  align-items: start;
   gap: 10px;
   padding: 12px;
   border: 1px solid var(--border);
@@ -428,6 +460,7 @@ function imprimirActa() {
 }
 
 .acuerdo-num {
+  grid-area: num;
   width: 26px;
   height: 26px;
   border-radius: 50%;
@@ -437,12 +470,11 @@ function imprimirActa() {
   font-weight: 700;
   display: grid;
   place-items: center;
-  flex-shrink: 0;
   margin-top: 4px;
 }
 
 .acuerdo-fields {
-  flex: 1;
+  grid-area: fields;
   min-width: 0;
 }
 
@@ -451,11 +483,17 @@ function imprimirActa() {
 }
 
 .icon-btn {
+  grid-area: del;
   border: none;
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
   padding: 6px;
+  min-width: 34px;
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: var(--radius-sm);
 }
 
@@ -472,6 +510,7 @@ function imprimirActa() {
   font-weight: 600;
   cursor: pointer;
   padding: 0;
+  text-align: left;
 }
 
 /* Hoja imprimible */
@@ -484,8 +523,10 @@ function imprimirActa() {
 
 .sheet-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   font-size: 12px;
   font-weight: 600;
   color: var(--text-secondary);
@@ -500,6 +541,7 @@ function imprimirActa() {
   color: #111827;
   font-size: 12px;
   line-height: 1.55;
+  overflow-wrap: break-word;
 }
 
 .sheet-header {
@@ -555,10 +597,25 @@ function imprimirActa() {
   margin-bottom: 6px;
 }
 
+.sheet-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 .sheet-table {
   width: 100%;
+  min-width: 320px;
   border-collapse: collapse;
   font-size: 11px;
+}
+
+.col-id {
+  width: 22%;
+}
+
+.col-sig {
+  width: 32%;
 }
 
 .sheet-table th,
@@ -599,9 +656,68 @@ function imprimirActa() {
   margin: 10px 0 0;
 }
 
-@media (max-width: 1060px) {
+@media (max-width: 1120px) {
   .acta-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .header-actions {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .header-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 42px;
+  }
+  .sheet-wrap {
+    padding: 10px;
+  }
+  .print-sheet {
+    padding: 18px 14px;
+  }
+}
+
+@media (max-width: 600px) {
+  .form-grid-4,
+  .form-grid-2 {
+    grid-template-columns: 1fr;
+  }
+  .new-actions .btn {
+    flex: 1 1 100%;
+    justify-content: center;
+    min-height: 42px;
+  }
+}
+
+@media (max-width: 480px) {
+  .acuerdo-item {
+    grid-template-columns: 26px 1fr auto;
+    grid-template-areas:
+      'num . del'
+      'fields fields fields';
+    gap: 8px;
+    padding: 10px;
+  }
+  .acuerdo-num {
+    margin-top: 0;
+  }
+  .sheet-signatures {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    max-width: 240px;
+    margin: 0 auto;
+  }
+  .sig-line {
+    margin-top: 12px;
   }
 }
 
@@ -617,6 +733,17 @@ function imprimirActa() {
   .print-sheet {
     box-shadow: none;
     padding: 0;
+  }
+  .sheet-table-wrap {
+    overflow: visible;
+  }
+  .sheet-table {
+    min-width: 0;
+  }
+  .sheet-signatures {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    max-width: none;
   }
 }
 </style>
