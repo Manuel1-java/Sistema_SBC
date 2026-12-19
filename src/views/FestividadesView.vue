@@ -1,22 +1,19 @@
 <script setup>
 import { ref, reactive, computed } from 'vue'
-import { Coins, HeartHandshake, Sparkles, Plus, CheckCircle2 } from 'lucide-vue-next'
+import { Coins, HeartHandshake, Sparkles, Plus, CheckCircle2, AlertCircle } from 'lucide-vue-next'
 import { useSbcStore } from '../stores/sbcStore'
 
-const { state, fullName, formatCurrency } = useSbcStore()
+const { state, addFestividad, fullName, formatCurrency } = useSbcStore()
 
 const activeTab = ref('efectivo')
 const toast = ref('')
+const errorFest = ref('')
 
-const festividades = ref([
-  { id: 1, nombre: 'Fiesta Patronal', anio: 2026, fecha: 'Agosto 2026', meta: 35000 },
-  { id: 2, nombre: 'Día de Muertos', anio: 2026, fecha: 'Octubre–Noviembre 2026', meta: 12000 },
-  { id: 3, nombre: 'Posadas', anio: 2026, fecha: 'Diciembre 2026', meta: 8000 },
-])
+const festividades = computed(() => state.festividades)
 
 const formCoop = reactive({
   citizenId: state.citizens[0]?.id || '',
-  festividad: 'Fiesta Patronal',
+  festividad: state.festividades[0]?.nombre || 'Fiesta Patronal',
   monto: 500,
   fecha: '18 dic 2026',
   recibio: 'Tesorero Comisión',
@@ -24,10 +21,17 @@ const formCoop = reactive({
 
 const formApoyo = reactive({
   citizenId: state.citizens[0]?.id || '',
-  festividad: 'Posadas',
+  festividad: state.festividades[2]?.nombre || state.festividades[0]?.nombre || 'Posadas',
   modalidad: 'Especie',
   descripcion: '',
   fecha: '18 dic 2026',
+})
+
+const formFest = reactive({
+  nombre: '',
+  anio: 2026,
+  fecha: '',
+  meta: 0,
 })
 
 const cooperacionesAll = computed(() => {
@@ -85,10 +89,34 @@ function registrarApoyo() {
   avisar(`Apoyo en ${formApoyo.modalidad.toLowerCase()} registrado a ${fullName(citizen)}.`)
 }
 
+function crearFestividad() {
+  errorFest.value = ''
+  const res = addFestividad(formFest)
+  if (!res.ok) {
+    errorFest.value = res.message
+    return
+  }
+  formCoop.festividad = res.festividad.nombre
+  formApoyo.festividad = res.festividad.nombre
+  formFest.nombre = ''
+  formFest.fecha = ''
+  formFest.meta = 0
+  avisar(`Festividad "${res.festividad.nombre}" agregada y lista para cooperaciones.`)
+}
+
 function totalPorFestividad(nombre) {
   return cooperacionesAll.value
     .filter((c) => c.festividad === nombre)
     .reduce((acc, x) => acc + (Number(x.monto) || 0), 0)
+}
+
+function apoyosPorFestividad(nombre) {
+  return apoyosAll.value.filter((a) => a.festividad === nombre).length
+}
+
+function porcentajeMeta(f) {
+  if (!f.meta || f.meta <= 0) return 0
+  return Math.min(100, (totalPorFestividad(f.nombre) / f.meta) * 100)
 }
 </script>
 
@@ -108,7 +136,7 @@ function totalPorFestividad(nombre) {
         <button type="button" :class="{ active: activeTab === 'apoyos' }" @click="activeTab = 'apoyos'">
           <HeartHandshake :size="15" /> Especie / trabajo
         </button>
-        <button type="button" :class="{ active: activeTab === 'festividades' }" @click="activeTab = 'festividades'">
+        <button type="button" :class="{ active: activeTab === 'festividades' }" @click="activeTab = 'festividades'; errorFest = ''">
           <Sparkles :size="15" /> Festividades
         </button>
       </div>
@@ -128,7 +156,7 @@ function totalPorFestividad(nombre) {
         <strong>{{ apoyosAll.length }}</strong>
       </div>
       <div class="card kpi-mini">
-        <span>Festividades 2026</span>
+        <span>Festividades registradas</span>
         <strong>{{ festividades.length }}</strong>
       </div>
     </div>
@@ -257,25 +285,66 @@ function totalPorFestividad(nombre) {
     </div>
 
     <!-- Festividades -->
-    <div v-else class="fest-grid">
-      <article v-for="f in festividades" :key="f.id" class="card">
-        <div class="fest-top">
-          <h3 class="card-title">{{ f.nombre }}</h3>
-          <span class="badge badge-neutral">{{ f.anio }}</span>
+    <div v-else class="two-col">
+      <section class="card">
+        <h2 class="card-title">Nueva festividad</h2>
+        <div v-if="errorFest" class="error-box mt-12">
+          <AlertCircle :size="15" /> {{ errorFest }}
         </div>
-        <p class="sub" style="margin: 4px 0 12px;">{{ f.fecha }}</p>
-        <div class="fest-amount">
-          <span>Registrado en muestra:</span>
-          <strong>{{ formatCurrency(totalPorFestividad(f.nombre)) }}</strong>
-        </div>
-        <div class="progress-track">
-          <div
-            class="progress-fill"
-            :style="{ width: `${Math.min(100, (totalPorFestividad(f.nombre) / f.meta) * 100)}%` }"
+        <div class="mt-12">
+          <label class="form-label">Nombre de la festividad *</label>
+          <input
+            v-model="formFest.nombre"
+            type="text"
+            class="form-control"
+            placeholder="Ej. Semana Santa, Fiestas Patrias"
+            @keyup.enter="crearFestividad"
           />
         </div>
-        <div class="sub mt-8">Referencia de muestra: {{ formatCurrency(f.meta) }}</div>
-      </article>
+        <div class="form-grid-2 mt-12">
+          <div>
+            <label class="form-label">Año</label>
+            <input v-model.number="formFest.anio" type="number" min="2020" max="2100" class="form-control" />
+          </div>
+          <div>
+            <label class="form-label">Meta ref. (MXN)</label>
+            <input v-model.number="formFest.meta" type="number" min="0" class="form-control" />
+          </div>
+        </div>
+        <div class="mt-12">
+          <label class="form-label">Fecha o temporada</label>
+          <input v-model="formFest.fecha" type="text" class="form-control" placeholder="Ej. Septiembre 2026" />
+        </div>
+        <button type="button" class="btn btn-primary full-btn mt-14" @click="crearFestividad">
+          <Plus :size="15" /> Crear festividad
+        </button>
+      </section>
+
+      <div class="fest-grid">
+        <article v-for="f in festividades" :key="f.id" class="card">
+          <div class="fest-top">
+            <h3 class="card-title">{{ f.nombre }}</h3>
+            <span class="badge badge-neutral">{{ f.anio }}</span>
+          </div>
+          <p class="sub" style="margin: 4px 0 12px;">{{ f.fecha }}</p>
+          <div class="fest-amount">
+            <span>Registrado en muestra:</span>
+            <strong>{{ formatCurrency(totalPorFestividad(f.nombre)) }}</strong>
+          </div>
+          <div v-if="f.meta > 0" class="progress-track">
+            <div
+              class="progress-fill"
+              :style="{ width: `${porcentajeMeta(f)}%` }"
+            />
+          </div>
+          <div class="fest-footer mt-8">
+            <span class="sub">
+              {{ f.meta > 0 ? `Referencia: ${formatCurrency(f.meta)}` : 'Sin meta de referencia' }}
+            </span>
+            <span class="sub">{{ apoyosPorFestividad(f.nombre) }} apoyo(s)</span>
+          </div>
+        </article>
+      </div>
     </div>
   </div>
 </template>
@@ -318,6 +387,19 @@ function totalPorFestividad(nombre) {
   margin-bottom: 14px;
 }
 
+.error-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  border: 1px solid #F5C2C0;
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
 .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px; }
 .kpi-mini { padding: 14px 18px; display: flex; flex-direction: column; }
 .kpi-mini span { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
@@ -332,9 +414,10 @@ function totalPorFestividad(nombre) {
 .full-btn { width: 100%; }
 .sub { font-size: 11.5px; color: var(--text-muted); }
 
-.fest-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.fest-top { display: flex; justify-content: space-between; align-items: center; }
+.fest-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.fest-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .fest-amount { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; }
+.fest-footer { display: flex; justify-content: space-between; gap: 8px; }
 .progress-track { height: 8px; border-radius: 999px; background: var(--surface-muted); overflow: hidden; }
 .progress-fill { height: 100%; background: var(--primary); border-radius: 999px; }
 

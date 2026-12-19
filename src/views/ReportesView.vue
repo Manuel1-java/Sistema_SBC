@@ -7,69 +7,170 @@ import { useSbcStore } from '../stores/sbcStore'
 const router = useRouter()
 const { state, fullName, formatCurrency } = useSbcStore()
 
+const MESES_MAP = {
+  ene: '01',
+  feb: '02',
+  mar: '03',
+  abr: '04',
+  may: '05',
+  jun: '06',
+  jul: '07',
+  ago: '08',
+  sep: '09',
+  sept: '09',
+  oct: '10',
+  nov: '11',
+  dic: '12',
+}
+
 const filtroCiudadano = ref('Todos')
 const filtroArea = ref('Todas')
 const filtroTipo = ref('Todos')
 const filtroFechaDesde = ref('')
 const filtroFechaHasta = ref('')
 
-const filasBase = computed(() =>
-  state.citizens.map((c) => {
-    const asPct = c.asistenciaResumen2026.asambleasTotal
-      ? Math.round((c.asistenciaResumen2026.asambleasAsistidas / c.asistenciaResumen2026.asambleasTotal) * 100)
-      : 0
-    const teqPct = c.asistenciaResumen2026.tequiosTotal
-      ? Math.round((c.asistenciaResumen2026.tequiosAsistidos / c.asistenciaResumen2026.tequiosTotal) * 100)
-      : 0
-    const efectivo = c.cooperaciones.reduce((acc, x) => acc + (Number(x.monto) || 0), 0)
-    const cargosTexto = c.cargos.length
-      ? c.cargos.map((cg) => cg.nombre).join(', ')
-      : 'Sin cargos'
-    return {
-      ...c,
-      fullName: fullName(c),
-      asPct,
-      teqPct,
-      efectivo,
-      apoyosCount: c.apoyos.length,
-      cargosTexto,
-      areas: c.cargos.map((cg) => cg.area),
-    }
-  })
+function parseFechaToISO(fechaStr) {
+  const raw = String(fechaStr || '').trim()
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw
+  const match = raw.match(/^(\d{1,2})\s+([a-záéíóú]+)\.?\s+(\d{4})$/i)
+  if (!match) return ''
+  const [, d, mesRaw, y] = match
+  const m = MESES_MAP[mesRaw.toLowerCase()]
+  if (!m) return ''
+  return `${y}-${m}-${String(d).padStart(2, '0')}`
+}
+
+function enRangoFecha(fechaStr) {
+  if (!filtroFechaDesde.value && !filtroFechaHasta.value) return true
+  const iso = parseFechaToISO(fechaStr)
+  if (!iso) return false
+  if (filtroFechaDesde.value && iso < filtroFechaDesde.value) return false
+  if (filtroFechaHasta.value && iso > filtroFechaHasta.value) return false
+  return true
+}
+
+const hasDateFilter = computed(
+  () => Boolean(filtroFechaDesde.value || filtroFechaHasta.value)
 )
 
-const filasFiltradas = computed(() =>
-  filasBase.value.filter((row) => {
-    if (filtroCiudadano.value !== 'Todos' && row.id !== filtroCiudadano.value) return false
-    if (filtroArea.value !== 'Todas') {
-      if (filtroArea.value === 'Escuela (por confirmar)') {
-        if (!row.areas.some((a) => a.startsWith('Escuela'))) return false
-      } else if (!row.areas.includes(filtroArea.value)) {
-        return false
-      }
-    }
-    return true
-  })
+const rangoInvalido = computed(
+  () =>
+    Boolean(filtroFechaDesde.value && filtroFechaHasta.value) &&
+    filtroFechaDesde.value > filtroFechaHasta.value
 )
 
 const isFiltered = computed(
-  () => filtroCiudadano.value !== 'Todos' || filtroArea.value !== 'Todas'
+  () =>
+    filtroCiudadano.value !== 'Todos' ||
+    filtroArea.value !== 'Todas' ||
+    filtroTipo.value !== 'Todos' ||
+    hasDateFilter.value
 )
+
+const filasFiltradas = computed(() => {
+  const tipo = filtroTipo.value
+  const usaFechas = hasDateFilter.value
+
+  return state.citizens
+    .filter((c) => {
+      if (filtroCiudadano.value !== 'Todos' && c.id !== filtroCiudadano.value) return false
+      if (filtroArea.value !== 'Todas') {
+        const areas = c.cargos.map((cg) => cg.area)
+        if (filtroArea.value === 'Escuela (por confirmar)') {
+          if (!areas.some((a) => a.startsWith('Escuela'))) return false
+        } else if (!areas.includes(filtroArea.value)) {
+          return false
+        }
+      }
+      return true
+    })
+    .map((c) => {
+      const asambleasEnRango = (c.asistenciasRecientes || []).filter(
+        (a) => a.tipo === 'Asamblea' && enRangoFecha(a.fecha)
+      )
+      const tequiosEnRango = (c.asistenciasRecientes || []).filter(
+        (a) => a.tipo === 'Tequio' && enRangoFecha(a.fecha)
+      )
+      const coopsEnRango = (c.cooperaciones || []).filter((x) => enRangoFecha(x.fecha))
+      const apoyosEnRango = (c.apoyos || []).filter((a) => enRangoFecha(a.fecha))
+
+      const incluirAsambleas = tipo === 'Todos' || tipo === 'Asambleas'
+      const incluirTequios = tipo === 'Todos' || tipo === 'Tequios'
+      const incluirFestividades = tipo === 'Todos' || tipo === 'Festividades'
+
+      let asPct = null
+      if (incluirAsambleas) {
+        if (usaFechas) {
+          if (asambleasEnRango.length) {
+            const presentes = asambleasEnRango.filter((a) => a.estado === 'Presente').length
+            asPct = Math.round((presentes / asambleasEnRango.length) * 100)
+          }
+        } else if (c.asistenciaResumen2026.asambleasTotal) {
+          asPct = Math.round(
+            (c.asistenciaResumen2026.asambleasAsistidas / c.asistenciaResumen2026.asambleasTotal) * 100
+          )
+        }
+      }
+
+      let teqPct = null
+      if (incluirTequios) {
+        if (usaFechas) {
+          if (tequiosEnRango.length) {
+            const presentes = tequiosEnRango.filter((a) => a.estado === 'Presente').length
+            teqPct = Math.round((presentes / tequiosEnRango.length) * 100)
+          }
+        } else if (c.asistenciaResumen2026.tequiosTotal) {
+          teqPct = Math.round(
+            (c.asistenciaResumen2026.tequiosAsistidos / c.asistenciaResumen2026.tequiosTotal) * 100
+          )
+        }
+      }
+
+      const efectivo = incluirFestividades
+        ? coopsEnRango.reduce((acc, x) => acc + (Number(x.monto) || 0), 0)
+        : 0
+      const efectivoCount = incluirFestividades ? coopsEnRango.length : 0
+      const apoyosCount = incluirFestividades ? apoyosEnRango.length : 0
+
+      const tieneActividad =
+        (incluirAsambleas && (usaFechas ? asambleasEnRango.length > 0 : asPct !== null)) ||
+        (incluirTequios && (usaFechas ? tequiosEnRango.length > 0 : teqPct !== null)) ||
+        (incluirFestividades && (coopsEnRango.length > 0 || apoyosEnRango.length > 0))
+
+      const cargosTexto = c.cargos.length
+        ? c.cargos.map((cg) => cg.nombre).join(', ')
+        : 'Sin cargos'
+
+      return {
+        ...c,
+        fullName: fullName(c),
+        asPct,
+        teqPct,
+        efectivo,
+        efectivoCount,
+        apoyosCount,
+        cargosTexto,
+        tieneActividad,
+      }
+    })
+    .filter((row) => {
+      if (usaFechas || tipo !== 'Todos') return row.tieneActividad
+      return true
+    })
+})
 
 const kpiAsambleas = computed(() => {
   if (!isFiltered.value) return state.reportesKpiBase.asistenciaAsambleasPct
-  if (!filasFiltradas.value.length) return 0
-  return Math.round(
-    filasFiltradas.value.reduce((a, b) => a + b.asPct, 0) / filasFiltradas.value.length
-  )
+  const validos = filasFiltradas.value.filter((r) => r.asPct !== null)
+  if (!validos.length) return null
+  return Math.round(validos.reduce((a, b) => a + b.asPct, 0) / validos.length)
 })
 
 const kpiTequios = computed(() => {
   if (!isFiltered.value) return state.reportesKpiBase.asistenciaTequiosPct
-  if (!filasFiltradas.value.length) return 0
-  return Math.round(
-    filasFiltradas.value.reduce((a, b) => a + b.teqPct, 0) / filasFiltradas.value.length
-  )
+  const validos = filasFiltradas.value.filter((r) => r.teqPct !== null)
+  if (!validos.length) return null
+  return Math.round(validos.reduce((a, b) => a + b.teqPct, 0) / validos.length)
 })
 
 const kpiEfectivo = computed(() => {
@@ -82,15 +183,31 @@ const kpiApoyos = computed(() => {
   return filasFiltradas.value.reduce((a, b) => a + b.apoyosCount, 0)
 })
 
-const efectivoPct = computed(() => {
-  const ef = state.reportesKpiBase.efectivoRegistros
-  const ap = state.reportesKpiBase.apoyosRegistros
-  return Math.round((ef / (ef + ap)) * 100)
+const donutEfectivoCount = computed(() => {
+  if (!isFiltered.value) return state.reportesKpiBase.efectivoRegistros
+  return filasFiltradas.value.reduce((a, b) => a + b.efectivoCount, 0)
 })
 
-const donaStyle = computed(() => ({
-  background: `conic-gradient(#1B4D3E 0% ${efectivoPct.value}%, #8FB3A7 ${efectivoPct.value}% 100%)`,
-}))
+const donutApoyosCount = computed(() => {
+  if (!isFiltered.value) return state.reportesKpiBase.apoyosRegistros
+  return filasFiltradas.value.reduce((a, b) => a + b.apoyosCount, 0)
+})
+
+const donutTotal = computed(() => donutEfectivoCount.value + donutApoyosCount.value)
+
+const efectivoPct = computed(() => {
+  if (!donutTotal.value) return 0
+  return Math.round((donutEfectivoCount.value / donutTotal.value) * 100)
+})
+
+const donaStyle = computed(() => {
+  if (!donutTotal.value) {
+    return { background: '#EDF0F2' }
+  }
+  return {
+    background: `conic-gradient(#1B4D3E 0% ${efectivoPct.value}%, #8FB3A7 ${efectivoPct.value}% 100%)`,
+  }
+})
 
 function limpiarFiltros() {
   filtroCiudadano.value = 'Todos'
@@ -106,8 +223,8 @@ function exportarCsv() {
     r.id,
     `"${r.fullName}"`,
     `"${r.cargosTexto}"`,
-    r.asPct,
-    r.teqPct,
+    r.asPct === null ? '' : r.asPct,
+    r.teqPct === null ? '' : r.teqPct,
     r.efectivo,
     r.apoyosCount,
   ])
@@ -189,18 +306,21 @@ function imprimir() {
           <button type="button" class="btn btn-secondary" @click="limpiarFiltros">Limpiar</button>
         </div>
       </div>
+      <p v-if="rangoInvalido" class="range-warning">
+        La fecha "Desde" es posterior a "Hasta". Ajusta el rango para mostrar registros.
+      </p>
     </section>
 
     <!-- KPIs -->
     <div class="kpi-grid-4">
       <div class="card kpi-card">
         <div class="kpi-label">Asistencia a asambleas</div>
-        <div class="kpi-val">{{ kpiAsambleas }}%</div>
+        <div class="kpi-val">{{ kpiAsambleas === null ? '—' : `${kpiAsambleas}%` }}</div>
         <div class="kpi-note">{{ isFiltered ? 'Promedio filtrado 2026' : 'Acumulado global (muestra)' }}</div>
       </div>
       <div class="card kpi-card">
         <div class="kpi-label">Asistencia a tequios</div>
-        <div class="kpi-val">{{ kpiTequios }}%</div>
+        <div class="kpi-val">{{ kpiTequios === null ? '—' : `${kpiTequios}%` }}</div>
         <div class="kpi-note">{{ isFiltered ? 'Promedio filtrado 2026' : 'Acumulado global (muestra)' }}</div>
       </div>
       <div class="card kpi-card">
@@ -221,20 +341,33 @@ function imprimir() {
         <div class="chart-head">
           <h2 class="card-title">Asistencia por mes (Jul–Dic)</h2>
           <div class="legend">
-            <span><i class="dot dark" /> Asambleas</span>
-            <span><i class="dot light" /> Tequios</span>
+            <span v-if="filtroTipo === 'Todos' || filtroTipo === 'Asambleas'"><i class="dot dark" /> Asambleas</span>
+            <span v-if="filtroTipo === 'Todos' || filtroTipo === 'Tequios'"><i class="dot light" /> Tequios</span>
           </div>
         </div>
 
-        <div class="bar-chart">
+        <div v-if="filtroTipo === 'Festividades'" class="chart-empty">
+          La gráfica mensual aplica a asambleas y tequios. Para cooperaciones y apoyos revisa la dona o la tabla inferior.
+        </div>
+        <div v-else class="bar-chart">
           <div class="y-axis">
             <span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0%</span>
           </div>
           <div class="bars-area">
             <div v-for="item in state.asistenciaMensual" :key="item.mes" class="month-group">
               <div class="bars-pair">
-                <div class="bar dark" :style="{ height: `${item.asambleas}%` }" :title="`Asambleas ${item.mes}: ${item.asambleas}%`" />
-                <div class="bar light" :style="{ height: `${item.tequios}%` }" :title="`Tequios ${item.mes}: ${item.tequios}%`" />
+                <div
+                  v-if="filtroTipo === 'Todos' || filtroTipo === 'Asambleas'"
+                  class="bar dark"
+                  :style="{ height: `${item.asambleas}%` }"
+                  :title="`Asambleas ${item.mes}: ${item.asambleas}%`"
+                />
+                <div
+                  v-if="filtroTipo === 'Todos' || filtroTipo === 'Tequios'"
+                  class="bar light"
+                  :style="{ height: `${item.tequios}%` }"
+                  :title="`Tequios ${item.mes}: ${item.tequios}%`"
+                />
               </div>
               <span class="month-label">{{ item.mes }}</span>
             </div>
@@ -247,7 +380,7 @@ function imprimir() {
         <div class="donut-wrap">
           <div class="donut" :style="donaStyle">
             <div class="donut-hole">
-              <strong>{{ state.reportesKpiBase.efectivoRegistros + state.reportesKpiBase.apoyosRegistros }}</strong>
+              <strong>{{ donutTotal }}</strong>
               <span>aportaciones</span>
             </div>
           </div>
@@ -256,14 +389,14 @@ function imprimir() {
               <i class="dot dark" />
               <div>
                 <strong>Efectivo ({{ efectivoPct }}%)</strong>
-                <span>{{ state.reportesKpiBase.efectivoRegistros }} registros · {{ formatCurrency(state.reportesKpiBase.efectivoTotal) }}</span>
+                <span>{{ donutEfectivoCount }} registros · {{ formatCurrency(kpiEfectivo) }}</span>
               </div>
             </div>
             <div class="dl-item">
               <i class="dot light" />
               <div>
-                <strong>Especie y trabajo ({{ 100 - efectivoPct }}%)</strong>
-                <span>{{ state.reportesKpiBase.apoyosRegistros }} registros</span>
+                <strong>Especie y trabajo ({{ donutTotal ? 100 - efectivoPct : 0 }}%)</strong>
+                <span>{{ donutApoyosCount }} registros</span>
               </div>
             </div>
           </div>
@@ -275,7 +408,9 @@ function imprimir() {
     <section class="card mt-18">
       <div class="chart-head">
         <h2 class="card-title">Resumen filtrado por ciudadano (2026)</h2>
-        <span class="badge badge-neutral">{{ filasFiltradas.length }} ciudadanos</span>
+        <span class="badge" :class="isFiltered ? 'badge-primary' : 'badge-neutral'">
+          {{ isFiltered ? 'Vista filtrada · ' : '' }}{{ filasFiltradas.length }} ciudadano{{ filasFiltradas.length === 1 ? '' : 's' }}
+        </span>
       </div>
 
       <div class="table-wrap">
@@ -297,8 +432,16 @@ function imprimir() {
               <td><strong>{{ r.id }}</strong></td>
               <td>{{ r.fullName }}</td>
               <td class="muted">{{ r.cargosTexto }}</td>
-              <td><span class="badge badge-success">{{ r.asPct }}%</span></td>
-              <td><span class="badge badge-primary">{{ r.teqPct }}%</span></td>
+              <td>
+                <span class="badge" :class="r.asPct === null ? 'badge-neutral' : 'badge-success'">
+                  {{ r.asPct === null ? '—' : `${r.asPct}%` }}
+                </span>
+              </td>
+              <td>
+                <span class="badge" :class="r.teqPct === null ? 'badge-neutral' : 'badge-primary'">
+                  {{ r.teqPct === null ? '—' : `${r.teqPct}%` }}
+                </span>
+              </td>
               <td><strong>{{ formatCurrency(r.efectivo) }}</strong></td>
               <td>{{ r.apoyosCount }}</td>
               <td class="no-print">
@@ -327,6 +470,12 @@ function imprimir() {
   align-items: end;
 }
 .filter-btns { display: flex; gap: 8px; }
+.range-warning {
+  margin: 10px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--danger-text);
+}
 
 .kpi-grid-4 {
   display: grid;
@@ -354,6 +503,18 @@ function imprimir() {
   margin-bottom: 14px;
 }
 .card-title { margin: 0; font-size: 15.5px; font-weight: 700; }
+
+.chart-empty {
+  height: 210px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 20px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-app);
+  color: var(--text-muted);
+  font-size: 13px;
+}
 
 .legend { display: flex; gap: 12px; font-size: 12px; color: var(--text-secondary); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }

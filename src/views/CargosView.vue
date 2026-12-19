@@ -1,24 +1,18 @@
 <script setup>
 import { ref, reactive, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { Plus, Briefcase, Building2, CheckCircle2, ArrowRight } from 'lucide-vue-next'
+import { Plus, Briefcase, Building2, CheckCircle2, AlertCircle, ArrowRight } from 'lucide-vue-next'
 import { useSbcStore } from '../stores/sbcStore'
 
 const router = useRouter()
-const { state, fullName } = useSbcStore()
+const { state, addCatalogoCargo, fullName } = useSbcStore()
 
 const activeTab = ref('asignacion')
 const areaFiltro = ref('Todas')
 const toast = ref('')
+const errorCat = ref('')
 
-const catalogo = ref([
-  { id: 1, area: 'Ayuntamiento', nombre: 'Topil', descripcion: 'Apoyo operativo, vigilancia y entrega de citatorios.' },
-  { id: 2, area: 'Ayuntamiento', nombre: 'Suplente de Policía', descripcion: 'Auxilio en seguridad comunitaria.' },
-  { id: 3, area: 'Ayuntamiento', nombre: 'Tesorera de Comité', descripcion: 'Recepción y resguardo de cooperaciones.' },
-  { id: 4, area: 'Iglesia', nombre: 'Tequitlato', descripcion: 'Organización de actividades y celebraciones religiosas.' },
-  { id: 5, area: 'Iglesia', nombre: 'Fiscal', descripcion: 'Resguardo y coordinación del templo.' },
-  { id: 6, area: 'Escuela (por confirmar)', nombre: 'Vocal de Padres de Familia', descripcion: 'Sujeto a validación en la visita municipal.' },
-])
+const catalogo = computed(() => state.catalogoCargos)
 
 const asignForm = reactive({
   citizenId: state.citizens[0]?.id || '',
@@ -70,16 +64,17 @@ function asignarCargo() {
 }
 
 function agregarAlCatalogo() {
-  if (!catForm.nombre.trim()) return
-  catalogo.value.push({
-    id: Date.now(),
-    area: catForm.area,
-    nombre: catForm.nombre.trim(),
-    descripcion: catForm.descripcion.trim() || 'Sin descripción.',
-  })
+  errorCat.value = ''
+  const res = addCatalogoCargo(catForm)
+  if (!res.ok) {
+    errorCat.value = res.message
+    return
+  }
+  asignForm.area = res.cargo.area
+  asignForm.cargoNombre = res.cargo.nombre
   catForm.nombre = ''
   catForm.descripcion = ''
-  avisar('Cargo agregado al catálogo.')
+  avisar(`Cargo "${res.cargo.nombre}" agregado al catálogo.`)
 }
 </script>
 
@@ -93,10 +88,10 @@ function agregarAlCatalogo() {
         </p>
       </div>
       <div class="tabs-pill">
-        <button type="button" :class="{ active: activeTab === 'asignacion' }" @click="activeTab = 'asignacion'">
+        <button type="button" :class="{ active: activeTab === 'asignacion' }" @click="activeTab = 'asignacion'; errorCat = ''">
           <Briefcase :size="15" /> Asignación e historial
         </button>
-        <button type="button" :class="{ active: activeTab === 'catalogo' }" @click="activeTab = 'catalogo'">
+        <button type="button" :class="{ active: activeTab === 'catalogo' }" @click="activeTab = 'catalogo'; errorCat = ''">
           <Building2 :size="15" /> Catálogo ({{ catalogo.length }})
         </button>
       </div>
@@ -154,6 +149,9 @@ function agregarAlCatalogo() {
 
         <template v-else>
           <h2 class="card-title">Nuevo cargo en catálogo</h2>
+          <div v-if="errorCat" class="error-box mt-12">
+            <AlertCircle :size="15" /> {{ errorCat }}
+          </div>
           <div class="mt-12">
             <label class="form-label">Área / Origen</label>
             <select v-model="catForm.area" class="form-control">
@@ -163,8 +161,14 @@ function agregarAlCatalogo() {
             </select>
           </div>
           <div class="mt-12">
-            <label class="form-label">Nombre del cargo</label>
-            <input v-model="catForm.nombre" type="text" class="form-control" placeholder="Ej. Comandante de Topiles" />
+            <label class="form-label">Nombre del cargo *</label>
+            <input
+              v-model="catForm.nombre"
+              type="text"
+              class="form-control"
+              placeholder="Ej. Comandante de Topiles"
+              @keyup.enter="agregarAlCatalogo"
+            />
           </div>
           <div class="mt-12">
             <label class="form-label">Descripción</label>
@@ -280,6 +284,19 @@ function agregarAlCatalogo() {
   font-size: 13px;
   font-weight: 600;
   margin-bottom: 14px;
+}
+
+.error-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  border: 1px solid #F5C2C0;
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
 .two-col {

@@ -1,10 +1,14 @@
 import { reactive, computed, watch } from 'vue'
 
 const STORAGE_KEY = 'sigc_sbc_demo_v1'
+const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 
 function createDefaultState() {
   return {
     nextFolioNumber: 144,
+    nextAsambleaNumber: 13,
+    nextCitatorioNumber: 49,
+    nextTequioNumber: 15,
     // Complemento del padrón simulado para sumar 170 ciudadanos activos (7 detallados + 163 base)
     extraPadronTotal: 163,
     // Complemento de presentes en asamblea activa (6 presentes en base + 122 = 128)
@@ -16,6 +20,17 @@ function createDefaultState() {
       noEncontrados: 9,
     },
     incluirTalonTopiles: true,
+    configMuni: {
+      municipio: 'H. Ayuntamiento de San Baltazar Chichicápam',
+      dependencia: 'Sindicatura Municipal',
+      enlace: 'C. Elizabeth Judid Vásquez Pérez',
+      periodo: '2026–2029',
+    },
+    usuarios: [
+      { id: 1, nombre: 'C. Elizabeth Judid Vásquez Pérez', usuario: 'sindica.sbc', rol: 'Administrador / Síndica', estado: 'Activo' },
+      { id: 2, nombre: 'Secretaría Municipal (muestra)', usuario: 'secretaria.sbc', rol: 'Operador de actas', estado: 'Activo' },
+      { id: 3, nombre: 'Auxiliar de captura (muestra)', usuario: 'auxiliar.sbc', rol: 'Solo padrón y pase de lista', estado: 'Activo' },
+    ],
     asambleaActiva: {
       id: 'ASM-2026-012',
       actaFolio: 'ACTA-2026-012',
@@ -31,6 +46,7 @@ function createDefaultState() {
       mensajeCitatorio:
         'Se convoca con carácter obligatorio para pase de lista, organización del tequio comunitario del 26 de diciembre y corte anual de cooperaciones.',
     },
+    historialAsambleas: [],
     acuerdos: [
       {
         id: 1,
@@ -47,6 +63,25 @@ function createDefaultState() {
         titulo: 'Corte y reporte de cooperaciones de festividades',
         detalle: 'Se revisan aportaciones en efectivo y en especie...',
       },
+    ],
+    catalogoCargos: [
+      { id: 1, area: 'Ayuntamiento', nombre: 'Topil', descripcion: 'Apoyo operativo, vigilancia y entrega de citatorios.' },
+      { id: 2, area: 'Ayuntamiento', nombre: 'Suplente de Policía', descripcion: 'Auxilio en seguridad comunitaria.' },
+      { id: 3, area: 'Ayuntamiento', nombre: 'Tesorera de Comité', descripcion: 'Recepción y resguardo de cooperaciones.' },
+      { id: 4, area: 'Iglesia', nombre: 'Tequitlato', descripcion: 'Organización de actividades y celebraciones religiosas.' },
+      { id: 5, area: 'Iglesia', nombre: 'Fiscal', descripcion: 'Resguardo y coordinación del templo.' },
+      { id: 6, area: 'Escuela (por confirmar)', nombre: 'Vocal de Padres de Familia', descripcion: 'Sujeto a validación en la visita municipal.' },
+    ],
+    tequios: [
+      { id: 'TEQ-014', nombre: 'Limpieza de camino principal', area: 'Caminos y accesos', fecha: '26 dic 2026', hora: '07:00 h', lugar: 'Acceso norte', asistentes: 0, total: 170, estado: 'Programado' },
+      { id: 'TEQ-013', nombre: 'Limpieza de camino al panteón', area: 'Caminos y accesos', fecha: '28 nov 2026', hora: '07:00 h', lugar: 'Barrio Centro', asistentes: 132, total: 170, estado: 'Realizado' },
+      { id: 'TEQ-012', nombre: 'Mantenimiento de plaza y quiosco', area: 'Plaza y centro', fecha: '12 sep 2026', hora: '08:00 h', lugar: 'Explanada Municipal', asistentes: 126, total: 170, estado: 'Realizado' },
+      { id: 'TEQ-011', nombre: 'Desazolve de red de agua', area: 'Agua potable', fecha: '05 sep 2026', hora: '07:30 h', lugar: 'Segunda Sección', asistentes: 118, total: 170, estado: 'Realizado' },
+    ],
+    festividades: [
+      { id: 1, nombre: 'Fiesta Patronal', anio: 2026, fecha: 'Agosto 2026', meta: 35000 },
+      { id: 2, nombre: 'Día de Muertos', anio: 2026, fecha: 'Octubre–Noviembre 2026', meta: 12000 },
+      { id: 3, nombre: 'Posadas', anio: 2026, fecha: 'Diciembre 2026', meta: 8000 },
     ],
     credencialConfig: {
       mostrarFoto: false,
@@ -191,7 +226,7 @@ function createDefaultState() {
           { modalidad: 'Efectivo', festividad: 'Fiesta Patronal', monto: 900, fecha: '10 ago 2026', recibio: 'Tesorero Comisión' },
         ],
         apoyos: [
-          { modalidad: 'Trabajo', festividad: 'Tequio anual', descripcion: 'Desazolve de canaleta', fecha: '05 sep 2026' },
+          { modalidad: 'Trabajo', festividad: 'Fiesta Patronal', descripcion: 'Desazolve de canaleta', fecha: '05 sep 2026' },
         ],
         asistenciaActual: true,
         horaRegistro: '10:12 h',
@@ -385,13 +420,60 @@ function createDefaultState() {
 }
 
 function loadState() {
+  const defaults = createDefaultState()
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
-    if (saved) return JSON.parse(saved)
+    if (saved) {
+      const parsed = JSON.parse(saved)
+      if (!Array.isArray(parsed.festividades)) {
+        parsed.festividades = defaults.festividades
+      }
+      if (!Array.isArray(parsed.historialAsambleas)) {
+        parsed.historialAsambleas = defaults.historialAsambleas
+      }
+      if (!Array.isArray(parsed.catalogoCargos)) {
+        parsed.catalogoCargos = defaults.catalogoCargos
+      }
+      if (!Array.isArray(parsed.tequios)) {
+        parsed.tequios = defaults.tequios
+      }
+      if (!Array.isArray(parsed.usuarios)) {
+        parsed.usuarios = defaults.usuarios
+      }
+      parsed.configMuni = {
+        ...defaults.configMuni,
+        ...(parsed.configMuni && typeof parsed.configMuni === 'object' ? parsed.configMuni : {}),
+      }
+      if (typeof parsed.nextAsambleaNumber !== 'number') {
+        parsed.nextAsambleaNumber = defaults.nextAsambleaNumber
+      }
+      if (typeof parsed.nextCitatorioNumber !== 'number') {
+        parsed.nextCitatorioNumber = defaults.nextCitatorioNumber
+      }
+      if (typeof parsed.nextTequioNumber !== 'number') {
+        const maxNum = parsed.tequios.reduce((max, t) => {
+          const match = String(t.id || '').match(/(\d+)$/)
+          return Math.max(max, match ? Number(match[1]) : 0)
+        }, 14)
+        parsed.nextTequioNumber = maxNum + 1
+      }
+      // Alinea el apoyo previo de SBC-0141 si ya estaba guardado en localStorage
+      if (Array.isArray(parsed.citizens)) {
+        const c0141 = parsed.citizens.find((c) => c.id === 'SBC-0141')
+        if (c0141 && Array.isArray(c0141.apoyos)) {
+          c0141.apoyos.forEach((a) => {
+            if (a.festividad === 'Tequio anual') {
+              a.festividad = 'Fiesta Patronal'
+            }
+          })
+        }
+      }
+      return { ...defaults, ...parsed }
+    }
   } catch {
     // Si falla la lectura local, se restaura el estado base
   }
-  return createDefaultState()
+  return defaults
 }
 
 const state = reactive(loadState())
@@ -407,6 +489,20 @@ watch(
   },
   { deep: true }
 )
+
+function formatFechaHoyCorta() {
+  const hoy = new Date()
+  return `${String(hoy.getDate()).padStart(2, '0')} ${MESES_CORTOS[hoy.getMonth()]} ${hoy.getFullYear()}`
+}
+
+function formatFechaDesdeIso(fechaStr) {
+  const raw = String(fechaStr || '').trim()
+  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+  if (!match) return raw || formatFechaHoyCorta()
+  const [, y, m, d] = match
+  const mes = MESES_CORTOS[Number(m) - 1]
+  return mes ? `${d} ${mes} ${y}` : raw
+}
 
 export function fullName(citizen) {
   if (!citizen) return ''
@@ -548,6 +644,192 @@ export function useSbcStore() {
     state.acuerdos.push({ id: nextId, titulo: titulo.trim(), detalle: detalle.trim() })
   }
 
+  function addFestividad(payload) {
+    const nombre = String(payload.nombre || '').trim()
+    if (!nombre) {
+      return { ok: false, message: 'El nombre de la festividad es obligatorio.' }
+    }
+
+    const existe = state.festividades.some(
+      (f) => f.nombre.toLowerCase() === nombre.toLowerCase()
+    )
+    if (existe) {
+      return { ok: false, message: `Ya existe una festividad llamada "${nombre}".` }
+    }
+
+    const nextId = state.festividades.length
+      ? Math.max(...state.festividades.map((f) => Number(f.id) || 0)) + 1
+      : 1
+
+    const nueva = {
+      id: nextId,
+      nombre,
+      anio: Number(payload.anio) || new Date().getFullYear(),
+      fecha: String(payload.fecha || '').trim() || 'Por definir',
+      meta: Math.max(0, Number(payload.meta) || 0),
+    }
+
+    state.festividades.push(nueva)
+    return { ok: true, festividad: nueva }
+  }
+
+  function addCatalogoCargo(payload) {
+    const nombre = String(payload.nombre || '').trim()
+    const area = String(payload.area || 'Ayuntamiento').trim()
+    if (!nombre) {
+      return { ok: false, message: 'El nombre del cargo es obligatorio.' }
+    }
+
+    const existe = state.catalogoCargos.some(
+      (c) => c.area === area && c.nombre.toLowerCase() === nombre.toLowerCase()
+    )
+    if (existe) {
+      return { ok: false, message: `El cargo "${nombre}" ya existe en ${area}.` }
+    }
+
+    const nextId = state.catalogoCargos.length
+      ? Math.max(...state.catalogoCargos.map((c) => Number(c.id) || 0)) + 1
+      : 1
+
+    const nuevo = {
+      id: nextId,
+      area,
+      nombre,
+      descripcion: String(payload.descripcion || '').trim() || 'Sin descripción.',
+    }
+
+    state.catalogoCargos.push(nuevo)
+    return { ok: true, cargo: nuevo }
+  }
+
+  function addTequio(payload) {
+    const nombre = String(payload.nombre || '').trim()
+    if (!nombre) {
+      return { ok: false, message: 'El nombre o actividad del tequio es obligatorio.' }
+    }
+
+    const id = `TEQ-${String(state.nextTequioNumber).padStart(3, '0')}`
+    state.nextTequioNumber += 1
+
+    const nuevo = {
+      id,
+      nombre,
+      area: String(payload.area || 'Caminos y accesos').trim(),
+      fecha: formatFechaDesdeIso(payload.fecha),
+      hora: String(payload.hora || '').trim() || '07:00 h',
+      lugar: String(payload.lugar || '').trim() || 'Por definir',
+      asistentes: 0,
+      total: totalPadronActivo.value,
+      estado: 'Programado',
+    }
+
+    state.tequios.unshift(nuevo)
+    return { ok: true, tequio: nuevo }
+  }
+
+  function addUsuario(payload) {
+    const nombre = String(payload.nombre || '').trim()
+    const usuario = String(payload.usuario || '').trim()
+    if (!nombre || !usuario) {
+      return { ok: false, message: 'Captura nombre y usuario para agregar la cuenta.' }
+    }
+
+    const existe = state.usuarios.some(
+      (u) => u.usuario.toLowerCase() === usuario.toLowerCase()
+    )
+    if (existe) {
+      return { ok: false, message: `El usuario "${usuario}" ya está registrado.` }
+    }
+
+    const nextId = state.usuarios.length
+      ? Math.max(...state.usuarios.map((u) => Number(u.id) || 0)) + 1
+      : 1
+
+    const nuevo = {
+      id: nextId,
+      nombre,
+      usuario,
+      rol: payload.rol || 'Solo padrón y pase de lista',
+      estado: 'Activo',
+    }
+
+    state.usuarios.push(nuevo)
+    return { ok: true, usuario: nuevo }
+  }
+
+  function updateConfigMuni(payload) {
+    state.configMuni.municipio = String(payload.municipio || '').trim() || state.configMuni.municipio
+    state.configMuni.dependencia = String(payload.dependencia || '').trim() || state.configMuni.dependencia
+    state.configMuni.enlace = String(payload.enlace || '').trim() || state.configMuni.enlace
+    state.configMuni.periodo = String(payload.periodo || '').trim() || state.configMuni.periodo
+    return { ok: true, configMuni: state.configMuni }
+  }
+
+  function iniciarNuevaAsamblea(payload) {
+    const tipo = String(payload.tipo || '').trim() || 'Asamblea General Ordinaria'
+    const lugar = String(payload.lugar || '').trim() || 'Explanada Municipal'
+    const fecha = String(payload.fecha || '').trim() || formatFechaHoyCorta()
+    const hora = String(payload.hora || '').trim() || '10:00 h'
+    const modalidad =
+      payload.modalidad ||
+      (tipo.toLowerCase().includes('extraordinaria') ? 'Extraordinaria' : 'Ordinaria')
+    const mensajeCitatorio =
+      String(payload.mensajeCitatorio || '').trim() ||
+      'Se convoca con carácter obligatorio para pase de lista y asuntos generales de la comunidad.'
+
+    // Archiva la asamblea actual antes de crear la nueva
+    state.historialAsambleas.unshift({
+      ...state.asambleaActiva,
+      acuerdos: state.acuerdos.map((a) => ({ ...a })),
+      presentesFinal: presentesAsamblea.value,
+      totalPadronFinal: totalPadronActivo.value,
+    })
+
+    const anio = new Date().getFullYear()
+    const numAsm = String(state.nextAsambleaNumber).padStart(3, '0')
+    const numCit = String(state.nextCitatorioNumber).padStart(3, '0')
+    state.nextAsambleaNumber += 1
+    state.nextCitatorioNumber += 1
+
+    state.asambleaActiva = {
+      id: `ASM-${anio}-${numAsm}`,
+      actaFolio: `ACTA-${anio}-${numAsm}`,
+      citatorioFolio: `CIT-${anio}-${numCit}`,
+      tipo,
+      modalidad,
+      fecha,
+      fechaEmisionCitatorio: formatFechaHoyCorta(),
+      hora,
+      horaCierre: '',
+      lugar,
+      estatusActa: 'En redacción',
+      mensajeCitatorio,
+    }
+
+    if (payload.reiniciarLista !== false) {
+      state.acuerdos = []
+      state.extraPresentesAsamblea = 0
+      state.extraCitatorios = {
+        entregados: 0,
+        pendientes: state.extraPadronTotal,
+        noEncontrados: 0,
+      }
+      state.citizens.forEach((c) => {
+        c.asistenciaActual = false
+        c.horaRegistro = null
+        c.citatorio = {
+          estatus: 'Pendiente',
+          topil:
+            c.residencia === 'Vive fuera de la comunidad'
+              ? 'Sin asignar (fuera)'
+              : 'Por asignar',
+        }
+      })
+    }
+
+    return { ok: true, asamblea: state.asambleaActiva }
+  }
+
   function resetDemo() {
     localStorage.removeItem(STORAGE_KEY)
     const fresh = createDefaultState()
@@ -568,6 +850,12 @@ export function useSbcStore() {
     addCitizen,
     markAttendance,
     addAcuerdo,
+    addFestividad,
+    addCatalogoCargo,
+    addTequio,
+    addUsuario,
+    updateConfigMuni,
+    iniciarNuevaAsamblea,
     resetDemo,
     fullName,
     formatCurrency,

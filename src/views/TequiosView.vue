@@ -1,19 +1,18 @@
 <script setup>
 import { ref, reactive, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { Plus, QrCode, Calendar, MapPin } from 'lucide-vue-next'
+import { Plus, QrCode, Calendar, MapPin, CheckCircle2, AlertCircle } from 'lucide-vue-next'
+import { useSbcStore } from '../stores/sbcStore'
 
 const router = useRouter()
+const { state, addTequio } = useSbcStore()
 
 const filtroArea = ref('Todas')
 const showForm = ref(false)
+const toast = ref('')
+const errorForm = ref('')
 
-const tequios = ref([
-  { id: 'TEQ-014', nombre: 'Limpieza de camino principal', area: 'Caminos y accesos', fecha: '26 dic 2026', hora: '07:00 h', lugar: 'Acceso norte', asistentes: 0, total: 170, estado: 'Programado' },
-  { id: 'TEQ-013', nombre: 'Limpieza de camino al panteón', area: 'Caminos y accesos', fecha: '28 nov 2026', hora: '07:00 h', lugar: 'Barrio Centro', asistentes: 132, total: 170, estado: 'Realizado' },
-  { id: 'TEQ-012', nombre: 'Mantenimiento de plaza y quiosco', area: 'Plaza y centro', fecha: '12 sep 2026', hora: '08:00 h', lugar: 'Explanada Municipal', asistentes: 126, total: 170, estado: 'Realizado' },
-  { id: 'TEQ-011', nombre: 'Desazolve de red de agua', area: 'Agua potable', fecha: '05 sep 2026', hora: '07:30 h', lugar: 'Segunda Sección', asistentes: 118, total: 170, estado: 'Realizado' },
-])
+const tequios = computed(() => state.tequios)
 
 const draft = reactive({
   nombre: '',
@@ -30,25 +29,28 @@ const filtrados = computed(() =>
 const realizados = computed(() => tequios.value.filter((t) => t.estado === 'Realizado'))
 const promedioPct = computed(() => {
   if (!realizados.value.length) return 0
-  const sum = realizados.value.reduce((a, t) => a + (t.asistentes / t.total) * 100, 0)
+  const sum = realizados.value.reduce(
+    (a, t) => a + (t.total ? (t.asistentes / t.total) * 100 : 0),
+    0
+  )
   return Math.round(sum / realizados.value.length)
 })
 
+function avisar(msg) {
+  toast.value = msg
+  setTimeout(() => (toast.value = ''), 2400)
+}
+
 function crearTequio() {
-  if (!draft.nombre.trim()) return
-  tequios.value.unshift({
-    id: `TEQ-0${tequios.value.length + 11}`,
-    nombre: draft.nombre.trim(),
-    area: draft.area,
-    fecha: draft.fecha,
-    hora: draft.hora.trim() || '07:00 h',
-    lugar: draft.lugar.trim() || 'Por definir',
-    asistentes: 0,
-    total: 170,
-    estado: 'Programado',
-  })
+  errorForm.value = ''
+  const res = addTequio(draft)
+  if (!res.ok) {
+    errorForm.value = res.message
+    return
+  }
   draft.nombre = ''
   showForm.value = false
+  avisar(`Tequio ${res.tequio.id} programado para el ${res.tequio.fecha}.`)
 }
 
 function abrirPaseLista() {
@@ -67,10 +69,14 @@ function abrirPaseLista() {
         <button type="button" class="btn btn-secondary" @click="abrirPaseLista">
           <QrCode :size="15" /> Pase de lista tequio
         </button>
-        <button type="button" class="btn btn-primary" @click="showForm = !showForm">
+        <button type="button" class="btn btn-primary" @click="showForm = !showForm; errorForm = ''">
           <Plus :size="15" /> Programar tequio
         </button>
       </div>
+    </div>
+
+    <div v-if="toast" class="toast-ok">
+      <CheckCircle2 :size="16" /> {{ toast }}
     </div>
 
     <div class="kpi-row">
@@ -90,8 +96,17 @@ function abrirPaseLista() {
 
     <section v-if="showForm" class="card mb-16">
       <h2 class="card-title" style="margin-bottom: 12px;">Nuevo tequio</h2>
+      <div v-if="errorForm" class="error-box mb-12">
+        <AlertCircle :size="15" /> {{ errorForm }}
+      </div>
       <div class="form-grid">
-        <input v-model="draft.nombre" type="text" class="form-control" placeholder="Actividad o nombre del tequio" />
+        <input
+          v-model="draft.nombre"
+          type="text"
+          class="form-control"
+          placeholder="Actividad o nombre del tequio"
+          @keyup.enter="crearTequio"
+        />
         <select v-model="draft.area" class="form-control">
           <option>Caminos y accesos</option>
           <option>Plaza y centro</option>
@@ -157,6 +172,31 @@ function abrirPaseLista() {
 </template>
 
 <style scoped>
+.toast-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--success-bg);
+  color: var(--success-text);
+  border: 1px solid #B7E1C4;
+  padding: 9px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+.error-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  border: 1px solid #F5C2C0;
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  font-weight: 600;
+}
 .kpi-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -166,6 +206,7 @@ function abrirPaseLista() {
 .kpi-mini { padding: 14px 18px; display: flex; flex-direction: column; }
 .kpi-mini span { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
 .kpi-mini strong { font-size: 28px; color: var(--primary); margin-top: 2px; }
+.mb-12 { margin-bottom: 12px; }
 .mb-16 { margin-bottom: 16px; }
 .form-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr auto; gap: 10px; }
 .card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
