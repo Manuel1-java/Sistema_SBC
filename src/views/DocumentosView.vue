@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   FileText,
@@ -34,6 +34,7 @@ const incluirCargos = ref(true)
 const incluirCooperaciones = ref(true)
 
 const showHistory = ref(false)
+const imprimiendoLote = ref(false)
 
 onMounted(() => {
   if (route.query.tab === 'carta') activeDoc.value = 'carta'
@@ -50,6 +51,18 @@ const citizenCarta = computed(
   () => getCitizenById(cartaCiudadanoId.value) || state.citizens[0]
 )
 
+const ciudadanosLote = computed(() => {
+  if (destinatarioModo.value === 'individual') {
+    return [citizenCitatorio.value]
+  }
+  if (destinatarioModo.value === 'barrio') {
+    return state.citizens.filter((c) =>
+      c.domicilios?.some((d) => d.barrio === barrioSeleccionado.value)
+    )
+  }
+  return state.citizens
+})
+
 const totalCoopCarta = computed(() =>
   (citizenCarta.value?.cooperaciones || []).reduce((acc, c) => acc + (Number(c.monto) || 0), 0)
 )
@@ -61,7 +74,19 @@ const historialEmitidos = [
 ]
 
 function imprimir() {
+  imprimiendoLote.value = false
   window.print()
+}
+
+async function imprimirLote() {
+  if (activeDoc.value !== 'citatorio') {
+    imprimir()
+    return
+  }
+  imprimiendoLote.value = true
+  await nextTick()
+  window.print()
+  imprimiendoLote.value = false
 }
 </script>
 
@@ -78,9 +103,9 @@ function imprimir() {
           <History :size="15" />
           Historial emitidos
         </button>
-        <button type="button" class="btn btn-secondary" @click="imprimir">
+        <button type="button" class="btn btn-secondary" @click="imprimirLote">
           <Layers :size="15" />
-          Generar lote
+          Generar lote ({{ ciudadanosLote.length }})
         </button>
         <button type="button" class="btn btn-primary" @click="imprimir">
           <Printer :size="15" />
@@ -118,7 +143,7 @@ function imprimir() {
       </button>
     </div>
 
-    <div class="docs-grid">
+    <div class="docs-grid" :class="{ 'hide-on-batch-print': imprimiendoLote }">
       <!-- Columna izquierda -->
       <div class="left-col no-print">
         <!-- Configuración Citatorio -->
@@ -295,7 +320,7 @@ function imprimir() {
           <span class="badge badge-neutral">Tamaño Carta Oficial</span>
         </div>
 
-        <!-- Hoja Citatorio -->
+        <!-- Hoja Citatorio (vista previa) -->
         <article v-if="activeDoc === 'citatorio'" class="print-sheet">
           <div class="folio-top">Folio: {{ state.asambleaActiva.citatorioFolio }}</div>
           <header class="sheet-header">
@@ -307,7 +332,12 @@ function imprimir() {
           <h2 class="doc-title">CITATORIO DE ASAMBLEA</h2>
 
           <p class="sheet-dest">
-            C. {{ fullName(citizenCitatorio).toUpperCase() }} (ID: {{ citizenCitatorio.id }}) · PRESENTE.
+            <template v-if="destinatarioModo === 'todos'">
+              A LA CIUDADANÍA EN GENERAL · PRESENTE.
+            </template>
+            <template v-else>
+              C. {{ fullName(citizenCitatorio).toUpperCase() }} (ID: {{ citizenCitatorio.id }}) · PRESENTE.
+            </template>
           </p>
 
           <p class="sheet-body">
@@ -337,7 +367,10 @@ function imprimir() {
           <div v-if="state.incluirTalonTopiles" class="talon-box">
             <div class="talon-head">
               <strong>TALÓN DE ACUSE DE RECIBO</strong>
-              <span>{{ state.asambleaActiva.citatorioFolio }} · {{ citizenCitatorio.id }}</span>
+              <span>
+                {{ state.asambleaActiva.citatorioFolio }}
+                <template v-if="destinatarioModo !== 'todos'"> · {{ citizenCitatorio.id }}</template>
+              </span>
             </div>
             <div class="talon-fields">
               <div><span>Fecha de entrega:</span><div class="blank-line" /></div>
@@ -399,6 +432,72 @@ function imprimir() {
           </div>
         </article>
       </div>
+    </div>
+
+    <!-- Contenedor oculto para impresión por lote (1 hoja por ciudadano) -->
+    <div v-if="imprimiendoLote && activeDoc === 'citatorio'" class="batch-print-only">
+      <article
+        v-for="c in ciudadanosLote"
+        :key="c.id"
+        class="print-sheet batch-page"
+      >
+        <div class="folio-top">Folio: {{ state.asambleaActiva.citatorioFolio }}</div>
+        <header class="sheet-header">
+          <div class="sheet-crest"><Landmark :size="22" /></div>
+          <div class="sheet-muni">H. AYUNTAMIENTO DE SAN BALTAZAR CHICHICÁPAM, OAXACA</div>
+          <div class="sheet-sub">SINDICATURA MUNICIPAL</div>
+        </header>
+
+        <h2 class="doc-title">CITATORIO DE ASAMBLEA</h2>
+
+        <p class="sheet-dest">
+          <template v-if="destinatarioModo === 'todos'">
+            A LA CIUDADANÍA EN GENERAL · PRESENTE.
+          </template>
+          <template v-else>
+            C. {{ fullName(c).toUpperCase() }} (ID: {{ c.id }}) · PRESENTE.
+          </template>
+        </p>
+
+        <p class="sheet-body">
+          Por medio del presente se le cita a la <strong>{{ state.asambleaActiva.tipo }}</strong> que se celebrará
+          el <strong>{{ state.asambleaActiva.fecha }}</strong> a las <strong>{{ state.asambleaActiva.hora }}</strong>
+          en <strong>{{ state.asambleaActiva.lugar }}</strong>.
+          <span v-if="destinatarioModo === 'barrio'"> (Convocatoria filtrada: {{ barrioSeleccionado }}.)</span>
+        </p>
+
+        <p class="sheet-body">{{ state.asambleaActiva.mensajeCitatorio }}</p>
+
+        <ol class="sheet-bullets">
+          <li>Pase de lista e instalación de quórum.</li>
+          <li>Organización de tequio comunitario del 26 de diciembre.</li>
+          <li>Corte anual de cooperaciones de festividades.</li>
+        </ol>
+
+        <div class="sig-seal-row">
+          <div class="sig-col">
+            <div class="sig-line" />
+            <strong>Síndica Municipal</strong>
+            <span>San Baltazar Chichicápam, Oax.</span>
+          </div>
+          <div class="seal-circle">Sello oficial</div>
+        </div>
+
+        <div v-if="state.incluirTalonTopiles" class="talon-box">
+          <div class="talon-head">
+            <strong>TALÓN DE ACUSE DE RECIBO</strong>
+            <span>
+              {{ state.asambleaActiva.citatorioFolio }}
+              <template v-if="destinatarioModo !== 'todos'"> · {{ c.id }}</template>
+            </span>
+          </div>
+          <div class="talon-fields">
+            <div><span>Fecha de entrega:</span><div class="blank-line" /></div>
+            <div><span>Nombre de topil:</span><div class="blank-line" /></div>
+            <div><span>Firma de recibido:</span><div class="blank-line" /></div>
+          </div>
+        </div>
+      </article>
     </div>
 
     <!-- Modal historial -->
@@ -721,6 +820,10 @@ function imprimir() {
   height: 22px;
 }
 
+.batch-print-only {
+  display: none;
+}
+
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -804,9 +907,13 @@ function imprimir() {
 
 @media print {
   .docs-grid { display: block; }
+  .docs-grid.hide-on-batch-print { display: none !important; }
   .sheet-wrap { border: none; background: transparent; padding: 0; }
   .print-sheet { box-shadow: none; padding: 0; }
   .sig-seal-row { flex-direction: row; flex-wrap: nowrap; }
   .talon-fields { grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .batch-print-only { display: block !important; }
+  .batch-page { page-break-after: always; break-after: page; }
+  .batch-page:last-child { page-break-after: auto; break-after: auto; }
 }
 </style>

@@ -9,7 +9,7 @@ import {
   ArrowRight,
   CalendarClock,
   ScanLine,
-  Megaphone,
+  CalendarDays,
   ChevronRight,
   Calendar,
 } from 'lucide-vue-next'
@@ -37,7 +37,7 @@ const fechaHoy = computed(() => {
 const accesosRapidos = [
   {
     label: 'Registrar ciudadano',
-    to: '/ciudadanos',
+    to: '/ciudadanos?tab=nuevo',
     icon: UserPlus,
   },
   {
@@ -47,7 +47,7 @@ const accesosRapidos = [
   },
   {
     label: 'Nueva asamblea',
-    to: '/asambleas/acta',
+    to: '/asambleas/pase-de-lista',
     icon: CalendarPlus,
   },
   {
@@ -57,26 +57,74 @@ const accesosRapidos = [
   },
 ]
 
-const avisos = [
-  {
-    id: 1,
-    texto: 'Corte anual de cooperaciones de festividad listo para consulta.',
-    enlaceTexto: 'Ver reportes',
-    to: '/reportes',
-  },
-  {
-    id: 2,
-    texto: 'Recordatorio: no registrar datos sensibles innecesarios en credenciales.',
-    enlaceTexto: 'Revisar propuesta',
-    to: '/credenciales',
-  },
-  {
-    id: 3,
-    texto: 'Próximo tequio comunitario asignado por área el sábado 26 de diciembre.',
-    enlaceTexto: 'Ir a tequios',
-    to: '/tequios',
-  },
-]
+const MESES_MAP = {
+  ene: 0, feb: 1, mar: 2, abr: 3, may: 4, jun: 5,
+  jul: 6, ago: 7, sep: 8, oct: 9, nov: 10, dic: 11,
+}
+const DIAS_SEMANA = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB']
+
+function parsearFechaCorta(fechaStr) {
+  const match = String(fechaStr || '').trim().toLowerCase().match(/^(\d{1,2})\s+([a-z]{3})\s+(\d{4})$/)
+  if (!match) return { diaSemana: '---', dia: '--', mes: '---', ts: Infinity }
+  const diaNum = Number(match[1])
+  const mesIdx = MESES_MAP[match[2]] ?? 0
+  const anio = Number(match[3])
+  const dateObj = new Date(anio, mesIdx, diaNum)
+  return {
+    diaSemana: DIAS_SEMANA[dateObj.getDay()],
+    dia: String(diaNum).padStart(2, '0'),
+    mes: match[2].toUpperCase(),
+    ts: dateObj.getTime(),
+  }
+}
+
+const proximosEventos = computed(() => {
+  const eventos = []
+
+  // 1. Asamblea activa desde el store
+  if (state.asambleaActiva) {
+    const f = parsearFechaCorta(state.asambleaActiva.fecha)
+    eventos.push({
+      id: state.asambleaActiva.id,
+      diaSemana: f.diaSemana,
+      dia: f.dia,
+      mes: f.mes,
+      ts: f.ts,
+      hora: state.asambleaActiva.hora,
+      tipo: 'Asamblea',
+      titulo: state.asambleaActiva.tipo,
+      detalle: `${state.asambleaActiva.lugar} · Pase de lista QR`,
+      estado: 'Pendiente',
+      badgeClass: 'badge-warning',
+      color: 'var(--primary)',
+      to: '/asambleas/pase-de-lista',
+    })
+  }
+
+  // 2. Tequios con estado "Programado" desde el store
+  const tequiosProgramados = state.tequios.filter((t) => t.estado === 'Programado')
+  for (const t of tequiosProgramados) {
+    const f = parsearFechaCorta(t.fecha)
+    eventos.push({
+      id: t.id,
+      diaSemana: f.diaSemana,
+      dia: f.dia,
+      mes: f.mes,
+      ts: f.ts,
+      hora: t.hora,
+      tipo: 'Tequio',
+      titulo: t.nombre,
+      detalle: `${t.area} · ${t.lugar}`,
+      estado: t.estado,
+      badgeClass: 'badge-info',
+      color: '#2A9D8F',
+      to: '/tequios',
+    })
+  }
+
+  // Ordena cronológicamente (los más próximos primero)
+  return eventos.sort((a, b) => a.ts - b.ts)
+})
 
 function ir(ruta) {
   router.push(ruta)
@@ -164,26 +212,47 @@ function ir(ruta) {
       </button>
     </section>
 
-    <!-- Avisos del municipio -->
+    <!-- Calendario de asambleas y tequios próximos -->
     <section class="home-section">
       <div class="avisos-header">
-        <Megaphone :size="17" class="avisos-icon" />
-        <h2 class="section-heading">Avisos del municipio</h2>
+        <CalendarDays :size="17" class="avisos-icon" />
+        <h2 class="section-heading">Calendario de asambleas y tequios próximos</h2>
       </div>
 
-      <div class="card avisos-card">
-        <ul class="avisos-list">
-          <li v-for="aviso in avisos" :key="aviso.id" class="aviso-item">
-            <span class="aviso-bullet" />
-            <span class="aviso-text">{{ aviso.texto }}</span>
-            <button
-              type="button"
-              class="aviso-link"
-              @click="ir(aviso.to)"
-            >
-              <span>{{ aviso.enlaceTexto }}</span>
-              <ChevronRight :size="14" />
-            </button>
+      <div class="card calendar-card">
+        <ul class="calendar-list">
+          <li
+            v-for="evento in proximosEventos"
+            :key="evento.id"
+            class="calendar-item"
+            @click="ir(evento.to)"
+          >
+            <div class="calendar-date-badge" :style="{ backgroundColor: evento.color }">
+              <span class="cal-day-name">{{ evento.diaSemana }}</span>
+              <span class="cal-day-num">{{ evento.dia }}</span>
+              <span class="cal-month">{{ evento.mes }}</span>
+            </div>
+
+            <div class="calendar-info">
+              <div class="calendar-meta">{{ evento.tipo }} · {{ evento.hora }}</div>
+              <div class="calendar-title">{{ evento.titulo }}</div>
+              <div class="calendar-detail">{{ evento.detalle }}</div>
+            </div>
+
+            <div class="calendar-right">
+              <span class="badge" :class="evento.badgeClass">
+                <span class="status-dot" />
+                {{ evento.estado }}
+              </span>
+              <button
+                type="button"
+                class="aviso-link"
+                @click.stop="ir(evento.to)"
+              >
+                <span>Ver</span>
+                <ChevronRight :size="14" />
+              </button>
+            </div>
           </li>
         </ul>
       </div>
@@ -403,41 +472,99 @@ function ir(ruta) {
   color: var(--primary);
 }
 
-.avisos-card {
-  padding: 6px 20px;
+.calendar-card {
+  padding: 6px 18px;
 }
 
-.avisos-list {
+.calendar-list {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.aviso-item {
+.calendar-item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 0;
+  gap: 14px;
+  padding: 14px 4px;
   border-bottom: 1px solid #EDF1EF;
-  font-size: 13.5px;
-  color: var(--text-main);
+  cursor: pointer;
+  border-radius: 8px;
+  transition: background-color 0.15s ease;
 }
 
-.aviso-item:last-child {
+.calendar-item:hover {
+  background: #F6F9F8;
+}
+
+.calendar-item:last-child {
   border-bottom: none;
 }
 
-.aviso-bullet {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--primary);
+.calendar-date-badge {
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  line-height: 1.05;
 }
 
-.aviso-text {
+.cal-day-name {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  opacity: 0.9;
+}
+
+.cal-day-num {
+  font-size: 19px;
+  font-weight: 800;
+  margin: 1px 0;
+}
+
+.cal-month {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  opacity: 0.9;
+}
+
+.calendar-info {
   flex: 1;
   min-width: 0;
+}
+
+.calendar-meta {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--primary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.calendar-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-top: 2px;
+}
+
+.calendar-detail {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.calendar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
 .aviso-link {
@@ -469,12 +596,14 @@ function ir(ruta) {
   .pending-card {
     flex-direction: column;
   }
-  .aviso-item {
+  .calendar-item {
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 10px;
   }
-  .aviso-link {
-    margin-left: 19px;
+  .calendar-right {
+    width: 100%;
+    justify-content: space-between;
+    padding-left: 70px;
   }
 }
 </style>

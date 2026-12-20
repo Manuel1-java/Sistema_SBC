@@ -9,15 +9,13 @@ function createDefaultState() {
     nextAsambleaNumber: 13,
     nextCitatorioNumber: 49,
     nextTequioNumber: 15,
-    // Complemento del padrón simulado para sumar 170 ciudadanos activos (7 detallados + 163 base)
-    extraPadronTotal: 163,
-    // Complemento de presentes en asamblea activa (6 presentes en base + 122 = 128)
-    extraPresentesAsamblea: 122,
-    // Complemento de entrega de citatorios (4/2/1 en base + 108/46/9 = 112/48/10)
+    // Complemento del padrón simulado en 0 para reflejar únicamente los 7 ciudadanos registrados
+    extraPadronTotal: 0,
+    extraPresentesAsamblea: 0,
     extraCitatorios: {
-      entregados: 108,
-      pendientes: 46,
-      noEncontrados: 9,
+      entregados: 0,
+      pendientes: 0,
+      noEncontrados: 0,
     },
     incluirTalonTopiles: true,
     configMuni: {
@@ -46,12 +44,105 @@ function createDefaultState() {
       mensajeCitatorio:
         'Se convoca con carácter obligatorio para pase de lista, organización del tequio comunitario del 26 de diciembre y corte anual de cooperaciones.',
     },
-    historialAsambleas: [],
+    historialAsambleas: [
+      {
+        id: 'ASM-2026-011',
+        actaFolio: 'ACTA-2026-011',
+        citatorioFolio: 'CIT-2026-047',
+        tipo: 'Asamblea Extraordinaria',
+        modalidad: 'Extraordinaria',
+        fecha: '15 oct 2026',
+        fechaEmisionCitatorio: '10 oct 2026',
+        hora: '10:00 h',
+        horaCierre: '12:45 h',
+        lugar: 'Explanada Municipal',
+        estatusActa: 'Archivada',
+        presentesFinal: 5,
+        totalPadronFinal: 7,
+        asistentesIds: ['SBC-0140', 'SBC-0141', 'SBC-0142', 'SBC-0127', 'SBC-0125'],
+        faltantesIds: ['SBC-0139', 'SBC-0143'],
+        acuerdos: [
+          {
+            id: 1,
+            titulo: 'Instalación de quórum legal',
+            detalle: 'Se instala la asamblea extraordinaria con 5 de 7 ciudadanos presentes (71.4% del padrón registrado).',
+          },
+          {
+            id: 2,
+            titulo: 'Planeación de festividades de Día de Muertos',
+            detalle: 'Se define la cooperación voluntaria y la coordinación de la Comisión de Festejos.',
+          },
+          {
+            id: 3,
+            titulo: 'Revisión de mantenimiento de agua potable',
+            detalle: 'Se aprueba programar el tequio de desazolve y limpieza del camino al panteón para noviembre.',
+          },
+        ],
+      },
+      {
+        id: 'ASM-2026-010',
+        actaFolio: 'ACTA-2026-010',
+        citatorioFolio: 'CIT-2026-046',
+        tipo: 'Asamblea General Ordinaria',
+        modalidad: 'Ordinaria',
+        fecha: '20 sep 2026',
+        fechaEmisionCitatorio: '15 sep 2026',
+        hora: '10:00 h',
+        horaCierre: '13:15 h',
+        lugar: 'Explanada Municipal',
+        estatusActa: 'Archivada',
+        presentesFinal: 6,
+        totalPadronFinal: 7,
+        asistentesIds: ['SBC-0139', 'SBC-0140', 'SBC-0141', 'SBC-0142', 'SBC-0127', 'SBC-0125'],
+        faltantesIds: ['SBC-0143'],
+        acuerdos: [
+          {
+            id: 1,
+            titulo: 'Corte de caja de la Fiesta Patronal',
+            detalle: 'La Tesorería de la Comisión presenta el informe de ingresos en efectivo y apoyos en especie.',
+          },
+          {
+            id: 2,
+            titulo: 'Evaluación de asistencia a tequios de septiembre',
+            detalle: 'Se revisa el reporte de cumplimiento de las cuadrillas de Plaza y Agua potable.',
+          },
+        ],
+      },
+      {
+        id: 'ASM-2026-009',
+        actaFolio: 'ACTA-2026-009',
+        citatorioFolio: 'CIT-2026-045',
+        tipo: 'Asamblea General Ordinaria',
+        modalidad: 'Ordinaria',
+        fecha: '02 ago 2026',
+        fechaEmisionCitatorio: '28 jul 2026',
+        hora: '10:00 h',
+        horaCierre: '13:00 h',
+        lugar: 'Explanada Municipal',
+        estatusActa: 'Archivada',
+        presentesFinal: 4,
+        totalPadronFinal: 7,
+        asistentesIds: ['SBC-0139', 'SBC-0141', 'SBC-0127', 'SBC-0125'],
+        faltantesIds: ['SBC-0140', 'SBC-0142', 'SBC-0143'],
+        acuerdos: [
+          {
+            id: 1,
+            titulo: 'Organización general de la Fiesta Patronal 2026',
+            detalle: 'Se acuerda la meta de recaudación de $35,000 y las comisiones de cocina, flores y seguridad.',
+          },
+          {
+            id: 2,
+            titulo: 'Designación de apoyo a topiles',
+            detalle: 'Se asignan rutas por barrio y sección para la entrega oportuna de citatorios.',
+          },
+        ],
+      },
+    ],
     acuerdos: [
       {
         id: 1,
         titulo: 'Pase de lista e instalación de quórum legal',
-        detalle: 'Se declara quórum legal con 128 ciudadanos presentes.',
+        detalle: 'Se declara quórum legal con 6 de 7 ciudadanos presentes.',
       },
       {
         id: 2,
@@ -73,10 +164,10 @@ function createDefaultState() {
       { id: 6, area: 'Escuela (por confirmar)', nombre: 'Vocal de Padres de Familia', descripcion: 'Sujeto a validación en la visita municipal.' },
     ],
     tequios: [
-      { id: 'TEQ-014', nombre: 'Limpieza de camino principal', area: 'Caminos y accesos', fecha: '26 dic 2026', hora: '07:00 h', lugar: 'Acceso norte', asistentes: 0, total: 170, estado: 'Programado' },
-      { id: 'TEQ-013', nombre: 'Limpieza de camino al panteón', area: 'Caminos y accesos', fecha: '28 nov 2026', hora: '07:00 h', lugar: 'Barrio Centro', asistentes: 132, total: 170, estado: 'Realizado' },
-      { id: 'TEQ-012', nombre: 'Mantenimiento de plaza y quiosco', area: 'Plaza y centro', fecha: '12 sep 2026', hora: '08:00 h', lugar: 'Explanada Municipal', asistentes: 126, total: 170, estado: 'Realizado' },
-      { id: 'TEQ-011', nombre: 'Desazolve de red de agua', area: 'Agua potable', fecha: '05 sep 2026', hora: '07:30 h', lugar: 'Segunda Sección', asistentes: 118, total: 170, estado: 'Realizado' },
+      { id: 'TEQ-014', nombre: 'Limpieza de camino principal', area: 'Caminos y accesos', fecha: '26 dic 2026', hora: '07:00 h', lugar: 'Acceso norte', asistentes: 0, total: 7, estado: 'Programado' },
+      { id: 'TEQ-013', nombre: 'Limpieza de camino al panteón', area: 'Caminos y accesos', fecha: '28 nov 2026', hora: '07:00 h', lugar: 'Barrio Centro', asistentes: 6, total: 7, estado: 'Realizado' },
+      { id: 'TEQ-012', nombre: 'Mantenimiento de plaza y quiosco', area: 'Plaza y centro', fecha: '12 sep 2026', hora: '08:00 h', lugar: 'Explanada Municipal', asistentes: 5, total: 7, estado: 'Realizado' },
+      { id: 'TEQ-011', nombre: 'Desazolve de red de agua', area: 'Agua potable', fecha: '05 sep 2026', hora: '07:30 h', lugar: 'Segunda Sección', asistentes: 5, total: 7, estado: 'Realizado' },
     ],
     festividades: [
       { id: 1, nombre: 'Fiesta Patronal', anio: 2026, fecha: 'Agosto 2026', meta: 35000 },
@@ -124,16 +215,18 @@ function createDefaultState() {
           { periodo: '2018–2019', area: 'Ayuntamiento', nombre: 'Suplente de Policía', estado: 'Concluido' },
         ],
         asistenciaResumen2026: {
-          asambleasAsistidas: 11,
-          asambleasTotal: 12,
-          tequiosAsistidos: 8,
-          tequiosTotal: 10,
+          asambleasAsistidas: 3,
+          asambleasTotal: 4,
+          tequiosAsistidos: 3,
+          tequiosTotal: 3,
         },
         asistenciasRecientes: [
           { fecha: '20 dic 2026', evento: 'Asamblea General Ordinaria', tipo: 'Asamblea', estado: 'Presente' },
           { fecha: '28 nov 2026', evento: 'Tequio — Limpieza de camino', tipo: 'Tequio', estado: 'Presente' },
           { fecha: '15 oct 2026', evento: 'Asamblea Extraordinaria', tipo: 'Asamblea', estado: 'Faltante' },
+          { fecha: '20 sep 2026', evento: 'Asamblea General Ordinaria', tipo: 'Asamblea', estado: 'Presente' },
           { fecha: '12 sep 2026', evento: 'Tequio — Mantenimiento plaza', tipo: 'Tequio', estado: 'Presente' },
+          { fecha: '02 ago 2026', evento: 'Asamblea General Ordinaria', tipo: 'Asamblea', estado: 'Presente' },
         ],
         cooperaciones: [
           { modalidad: 'Efectivo', festividad: 'Fiesta Patronal', monto: 1200, fecha: '12 ago 2026', recibio: 'Tesorero Comisión' },
@@ -171,14 +264,16 @@ function createDefaultState() {
           { periodo: '2023–2024', area: 'Ayuntamiento', nombre: 'Tesorera de Comité', estado: 'Concluido' },
         ],
         asistenciaResumen2026: {
-          asambleasAsistidas: 10,
-          asambleasTotal: 12,
-          tequiosAsistidos: 7,
-          tequiosTotal: 10,
+          asambleasAsistidas: 3,
+          asambleasTotal: 4,
+          tequiosAsistidos: 2,
+          tequiosTotal: 3,
         },
         asistenciasRecientes: [
           { fecha: '20 dic 2026', evento: 'Asamblea General Ordinaria', tipo: 'Asamblea', estado: 'Presente' },
           { fecha: '15 oct 2026', evento: 'Asamblea Extraordinaria', tipo: 'Asamblea', estado: 'Presente' },
+          { fecha: '20 sep 2026', evento: 'Asamblea General Ordinaria', tipo: 'Asamblea', estado: 'Presente' },
+          { fecha: '02 ago 2026', evento: 'Asamblea General Ordinaria', tipo: 'Asamblea', estado: 'Faltante' },
         ],
         cooperaciones: [
           { modalidad: 'Efectivo', festividad: 'Fiesta Patronal', monto: 1500, fecha: '11 ago 2026', recibio: 'Tesorero Comisión' },
@@ -214,13 +309,16 @@ function createDefaultState() {
           { periodo: '2022–2023', area: 'Ayuntamiento', nombre: 'Vocal', estado: 'Concluido' },
         ],
         asistenciaResumen2026: {
-          asambleasAsistidas: 10,
-          asambleasTotal: 12,
-          tequiosAsistidos: 8,
-          tequiosTotal: 10,
+          asambleasAsistidas: 4,
+          asambleasTotal: 4,
+          tequiosAsistidos: 3,
+          tequiosTotal: 3,
         },
         asistenciasRecientes: [
           { fecha: '20 dic 2026', evento: 'Asamblea General Ordinaria', tipo: 'Asamblea', estado: 'Presente' },
+          { fecha: '15 oct 2026', evento: 'Asamblea Extraordinaria', tipo: 'Asamblea', estado: 'Presente' },
+          { fecha: '20 sep 2026', evento: 'Asamblea General Ordinaria', tipo: 'Asamblea', estado: 'Presente' },
+          { fecha: '02 ago 2026', evento: 'Asamblea General Ordinaria', tipo: 'Asamblea', estado: 'Presente' },
         ],
         cooperaciones: [
           { modalidad: 'Efectivo', festividad: 'Fiesta Patronal', monto: 900, fecha: '10 ago 2026', recibio: 'Tesorero Comisión' },
@@ -256,13 +354,16 @@ function createDefaultState() {
           { periodo: '2023–2024', area: 'Iglesia', nombre: 'Secretaria de Comisión', estado: 'Concluido' },
         ],
         asistenciaResumen2026: {
-          asambleasAsistidas: 9,
-          asambleasTotal: 12,
-          tequiosAsistidos: 7,
-          tequiosTotal: 10,
+          asambleasAsistidas: 3,
+          asambleasTotal: 4,
+          tequiosAsistidos: 2,
+          tequiosTotal: 3,
         },
         asistenciasRecientes: [
           { fecha: '20 dic 2026', evento: 'Asamblea General Ordinaria', tipo: 'Asamblea', estado: 'Presente' },
+          { fecha: '15 oct 2026', evento: 'Asamblea Extraordinaria', tipo: 'Asamblea', estado: 'Presente' },
+          { fecha: '20 sep 2026', evento: 'Asamblea General Ordinaria', tipo: 'Asamblea', estado: 'Presente' },
+          { fecha: '02 ago 2026', evento: 'Asamblea General Ordinaria', tipo: 'Asamblea', estado: 'Faltante' },
         ],
         cooperaciones: [
           { modalidad: 'Efectivo', festividad: 'Fiesta Patronal', monto: 1000, fecha: '14 ago 2026', recibio: 'Tesorero Comisión' },
@@ -297,13 +398,16 @@ function createDefaultState() {
         ],
         cargos: [],
         asistenciaResumen2026: {
-          asambleasAsistidas: 8,
-          asambleasTotal: 12,
-          tequiosAsistidos: 6,
-          tequiosTotal: 10,
+          asambleasAsistidas: 0,
+          asambleasTotal: 4,
+          tequiosAsistidos: 1,
+          tequiosTotal: 3,
         },
         asistenciasRecientes: [
           { fecha: '20 dic 2026', evento: 'Asamblea General Ordinaria', tipo: 'Asamblea', estado: 'Faltante' },
+          { fecha: '15 oct 2026', evento: 'Asamblea Extraordinaria', tipo: 'Asamblea', estado: 'Faltante' },
+          { fecha: '20 sep 2026', evento: 'Asamblea General Ordinaria', tipo: 'Asamblea', estado: 'Faltante' },
+          { fecha: '02 ago 2026', evento: 'Asamblea General Ordinaria', tipo: 'Asamblea', estado: 'Faltante' },
         ],
         cooperaciones: [
           { modalidad: 'Efectivo', festividad: 'Día de Muertos', monto: 500, fecha: '26 oct 2026', recibio: 'Comisión Festejos' },
@@ -339,13 +443,16 @@ function createDefaultState() {
           { periodo: '2020–2021', area: 'Ayuntamiento', nombre: 'Secretaria de Comité', estado: 'Concluido' },
         ],
         asistenciaResumen2026: {
-          asambleasAsistidas: 11,
-          asambleasTotal: 12,
-          tequiosAsistidos: 9,
-          tequiosTotal: 10,
+          asambleasAsistidas: 4,
+          asambleasTotal: 4,
+          tequiosAsistidos: 3,
+          tequiosTotal: 3,
         },
         asistenciasRecientes: [
           { fecha: '20 dic 2026', evento: 'Asamblea General Ordinaria', tipo: 'Asamblea', estado: 'Presente' },
+          { fecha: '15 oct 2026', evento: 'Asamblea Extraordinaria', tipo: 'Asamblea', estado: 'Presente' },
+          { fecha: '20 sep 2026', evento: 'Asamblea General Ordinaria', tipo: 'Asamblea', estado: 'Presente' },
+          { fecha: '02 ago 2026', evento: 'Asamblea General Ordinaria', tipo: 'Asamblea', estado: 'Presente' },
         ],
         cooperaciones: [
           { modalidad: 'Efectivo', festividad: 'Fiesta Patronal', monto: 1100, fecha: '12 ago 2026', recibio: 'Tesorero Comisión' },
@@ -381,13 +488,16 @@ function createDefaultState() {
           { periodo: '2019–2020', area: 'Iglesia', nombre: 'Fiscal', estado: 'Concluido' },
         ],
         asistenciaResumen2026: {
-          asambleasAsistidas: 10,
-          asambleasTotal: 12,
-          tequiosAsistidos: 8,
-          tequiosTotal: 10,
+          asambleasAsistidas: 4,
+          asambleasTotal: 4,
+          tequiosAsistidos: 2,
+          tequiosTotal: 3,
         },
         asistenciasRecientes: [
           { fecha: '20 dic 2026', evento: 'Asamblea General Ordinaria', tipo: 'Asamblea', estado: 'Presente' },
+          { fecha: '15 oct 2026', evento: 'Asamblea Extraordinaria', tipo: 'Asamblea', estado: 'Presente' },
+          { fecha: '20 sep 2026', evento: 'Asamblea General Ordinaria', tipo: 'Asamblea', estado: 'Presente' },
+          { fecha: '02 ago 2026', evento: 'Asamblea General Ordinaria', tipo: 'Asamblea', estado: 'Presente' },
         ],
         cooperaciones: [
           { modalidad: 'Efectivo', festividad: 'Fiesta Patronal', monto: 800, fecha: '11 ago 2026', recibio: 'Tesorero Comisión' },
@@ -401,20 +511,20 @@ function createDefaultState() {
       },
     ],
     asistenciaMensual: [
-      { mes: 'Jul', asambleas: 78, tequios: 66 },
-      { mes: 'Ago', asambleas: 83, tequios: 72 },
-      { mes: 'Sep', asambleas: 82, tequios: 77 },
-      { mes: 'Oct', asambleas: 86, tequios: 78 },
-      { mes: 'Nov', asambleas: 84, tequios: 80 },
-      { mes: 'Dic', asambleas: 91, tequios: 82 },
+      { mes: 'Jul', asambleas: 71, tequios: 57 },
+      { mes: 'Ago', asambleas: 57, tequios: 71 },
+      { mes: 'Sep', asambleas: 86, tequios: 71 },
+      { mes: 'Oct', asambleas: 71, tequios: 71 },
+      { mes: 'Nov', asambleas: 71, tequios: 86 },
+      { mes: 'Dic', asambleas: 86, tequios: 86 },
     ],
     // Totales acumulados globales de muestra para tarjetas KPI de Reportes
     reportesKpiBase: {
-      asistenciaAsambleasPct: 84,
+      asistenciaAsambleasPct: 75,
       asistenciaTequiosPct: 76,
-      efectivoTotal: 48500,
-      efectivoRegistros: 61,
-      apoyosRegistros: 39,
+      efectivoTotal: 7600,
+      efectivoRegistros: 8,
+      apoyosRegistros: 8,
     },
   }
 }
@@ -727,6 +837,33 @@ export function useSbcStore() {
     return { ok: true, tequio: nuevo }
   }
 
+  function finalizarTequio(tequioId, asistentesIds) {
+    const tequio = state.tequios.find((t) => t.id === tequioId)
+    if (!tequio) return { ok: false, message: 'No se encontró el tequio.' }
+
+    const presentes = Array.isArray(asistentesIds) ? asistentesIds : []
+    tequio.asistentes = presentes.length
+    tequio.total = totalPadronActivo.value
+    tequio.estado = 'Realizado'
+
+    // Actualiza el historial individual de cada ciudadano
+    state.citizens.forEach((c) => {
+      const fue = presentes.includes(c.id)
+      c.asistenciaResumen2026.tequiosTotal += 1
+      if (fue) {
+        c.asistenciaResumen2026.tequiosAsistidos += 1
+      }
+      c.asistenciasRecientes.unshift({
+        fecha: tequio.fecha,
+        evento: `Tequio — ${tequio.nombre}`,
+        tipo: 'Tequio',
+        estado: fue ? 'Presente' : 'Faltante',
+      })
+    })
+
+    return { ok: true, tequio }
+  }
+
   function addUsuario(payload) {
     const nombre = String(payload.nombre || '').trim()
     const usuario = String(payload.usuario || '').trim()
@@ -859,5 +996,6 @@ export function useSbcStore() {
     resetDemo,
     fullName,
     formatCurrency,
+    finalizarTequio,
   }
 }

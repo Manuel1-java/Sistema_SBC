@@ -26,6 +26,7 @@ const filtrados = computed(() =>
   tequios.value.filter((t) => filtroArea.value === 'Todas' || t.area === filtroArea.value)
 )
 
+const programados = computed(() => tequios.value.filter((t) => t.estado === 'Programado'))
 const realizados = computed(() => tequios.value.filter((t) => t.estado === 'Realizado'))
 const promedioPct = computed(() => {
   if (!realizados.value.length) return 0
@@ -53,8 +54,12 @@ function crearTequio() {
   avisar(`Tequio ${res.tequio.id} programado para el ${res.tequio.fecha}.`)
 }
 
-function abrirPaseLista() {
-  router.push({ path: '/asambleas/pase-de-lista', query: { modo: 'tequio' } })
+function abrirPaseLista(tequioId) {
+  const idDestino = tequioId || programados.value[0]?.id || ''
+  router.push({
+    path: '/asambleas/pase-de-lista',
+    query: idDestino ? { modo: 'tequio', tequioId: idDestino } : { modo: 'tequio' },
+  })
 }
 </script>
 
@@ -66,7 +71,12 @@ function abrirPaseLista() {
         <p class="page-subtitle">Programación comunitaria filtrable por área y fecha</p>
       </div>
       <div class="header-actions">
-        <button type="button" class="btn btn-secondary" @click="abrirPaseLista">
+        <button
+          v-if="programados.length"
+          type="button"
+          class="btn btn-secondary"
+          @click="abrirPaseLista(programados[0].id)"
+        >
           <QrCode :size="15" /> Pase de lista tequio
         </button>
         <button type="button" class="btn btn-primary" @click="showForm = !showForm; errorForm = ''">
@@ -82,7 +92,7 @@ function abrirPaseLista() {
     <div class="kpi-row">
       <div class="card kpi-mini">
         <span>Programados</span>
-        <strong>{{ tequios.filter((t) => t.estado === 'Programado').length }}</strong>
+        <strong>{{ programados.length }}</strong>
       </div>
       <div class="card kpi-mini">
         <span>Realizados</span>
@@ -159,9 +169,16 @@ function abrirPaseLista() {
                 </span>
               </td>
               <td>
-                <button type="button" class="btn btn-soft btn-xs" @click="abrirPaseLista">
+                <button
+                  v-if="t.estado === 'Programado'"
+                  type="button"
+                  class="btn btn-soft btn-xs"
+                  @click="abrirPaseLista(t.id)"
+                >
+                  <QrCode :size="13" />
                   Pase de lista
                 </button>
+                <span v-else class="cerrado-label">Cerrado</span>
               </td>
             </tr>
           </tbody>
@@ -213,7 +230,8 @@ function abrirPaseLista() {
 .card-title { margin: 0; font-size: 15.5px; font-weight: 700; }
 .area-select { width: auto; min-width: 200px; }
 .meta-line { display: inline-flex; align-items: center; gap: 5px; color: var(--text-secondary); }
-.btn-xs { padding: 5px 10px; font-size: 12px; }
+.btn-xs { padding: 5px 10px; font-size: 12px; display: inline-flex; align-items: center; gap: 5px; }
+.cerrado-label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
 
 @media (max-width: 980px) {
   .kpi-row, .form-grid { grid-template-columns: 1fr; }

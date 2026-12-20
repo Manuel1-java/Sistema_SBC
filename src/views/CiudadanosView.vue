@@ -1,6 +1,6 @@
 <script setup>
-import { ref, reactive, computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, reactive, computed, watch } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import {
   UserPlus,
   Users,
@@ -11,13 +11,22 @@ import {
   AlertCircle,
   ArrowRight,
   CreditCard,
+  Download,
 } from 'lucide-vue-next'
 import { useSbcStore } from '../stores/sbcStore'
 
 const router = useRouter()
+const route = useRoute()
 const { state, nextFolioPreview, addCitizen, fullName } = useSbcStore()
 
-const activeTab = ref('nuevo')
+const activeTab = ref(route.query.tab === 'nuevo' ? 'nuevo' : 'padron')
+
+watch(
+  () => route.query.tab,
+  (tab) => {
+    activeTab.value = tab === 'nuevo' ? 'nuevo' : 'padron'
+  }
+)
 const searchQuery = ref('')
 const filtroResidencia = ref('Todas')
 const filtroEstado = ref('Todos')
@@ -62,16 +71,52 @@ function calcularEdad(fechaStr) {
   return edad
 }
 
+function getDomicilioPrincipal(c) {
+  const dom = c.domicilios?.[0]
+  if (!dom) return 'Sin registrar'
+  return `${dom.calle}, ${dom.barrio}`
+}
+
+function getCargoActual(c) {
+  if (!c.cargos || !c.cargos.length) return 'Sin cargo'
+
+  const cargoVigente = c.cargos.find((cg) => {
+    const estatus = String(cg.estatus || cg.estado || '').toLowerCase()
+    if (cg.activo === false) return false
+    if (estatus.includes('conclu') || estatus.includes('finaliz') || estatus.includes('termin') || estatus.includes('inactivo')) {
+      return false
+    }
+    return true
+  })
+
+  return cargoVigente?.nombre || 'Sin cargo'
+}
+
+function getResumenAsistencia(c, tipo) {
+  const r = c.asistenciaResumen2026 || {
+    asambleasAsistidas: 0,
+    asambleasTotal: 0,
+    tequiosAsistidos: 0,
+    tequiosTotal: 0,
+  }
+  if (tipo === 'asambleas') return `${r.asambleasAsistidas}/${r.asambleasTotal}`
+  return `${r.tequiosAsistidos}/${r.tequiosTotal}`
+}
+
 const edadActual = computed(() => calcularEdad(form.fechaNacimiento))
 
 const filteredCitizens = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
   return state.citizens.filter((c) => {
+    const domTexto = getDomicilioPrincipal(c).toLowerCase()
+    const cargoTexto = getCargoActual(c).toLowerCase()
     const matchesQ =
       !q ||
       c.id.toLowerCase().includes(q) ||
       fullName(c).toLowerCase().includes(q) ||
-      c.ocupacion.toLowerCase().includes(q)
+      c.ocupacion.toLowerCase().includes(q) ||
+      domTexto.includes(q) ||
+      cargoTexto.includes(q)
     const matchesRes =
       filtroResidencia.value === 'Todas' || c.residencia === filtroResidencia.value
     const matchesEst =
@@ -81,6 +126,45 @@ const filteredCitizens = computed(() => {
 })
 
 const ultimosRegistrados = computed(() => state.citizens.slice(0, 4))
+
+function exportarExcel() {
+  const encabezados = [
+    'Folio',
+    'Nombre Completo',
+    'Ocupación',
+    'Domicilio',
+    'Cargo',
+    'Asambleas',
+    'Tequios',
+    'Residencia',
+    'Estado',
+  ]
+
+  const filas = filteredCitizens.value.map((c) => [
+    c.id,
+    fullName(c),
+    c.ocupacion,
+    getDomicilioPrincipal(c),
+    getCargoActual(c),
+    getResumenAsistencia(c, 'asambleas'),
+    getResumenAsistencia(c, 'tequios'),
+    c.residencia,
+    c.estado,
+  ])
+
+  const escapar = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`
+  const csv = [encabezados, ...filas].map((fila) => fila.map(escapar).join(',')).join('\r\n')
+
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.setAttribute('download', `padron_ciudadanos_sbc_${new Date().toISOString().slice(0, 10)}.csv`)
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+}
 
 function agregarDomicilio() {
   if (!domicilioDraft.calle.trim() || !domicilioDraft.barrio.trim()) {
@@ -399,7 +483,7 @@ function irCredencial(id) {
             v-model="searchQuery"
             type="text"
             class="form-control pl-34"
-            placeholder="Buscar por folio (SBC-0139), nombre u ocupación..."
+            placeholder="Buscar por folio, nombre, domicilio, cargo u ocupación..."
           />
         </div>
         <select v-model="filtroResidencia" class="form-control filter-select">
@@ -412,6 +496,10 @@ function irCredencial(id) {
           <option value="Activo">Activo</option>
           <option value="Inactivo">Inactivo</option>
         </select>
+        <button type="button" class="btn btn-secondary export-btn" @click="exportarExcel">
+          <Download :size="15" />
+          Exportar Excel
+        </button>
       </div>
 
       <div class="table-wrap mt-14">
@@ -420,7 +508,10 @@ function irCredencial(id) {
             <tr>
               <th>Folio / ID</th>
               <th>Nombre completo</th>
-              <th>Ocupación</th>
+              <th>Domicilio</th>
+              <th>Cargo</th>
+              <th>Asambleas</th>
+              <th>Tequios</th>
               <th>Residencia</th>
               <th>Estado</th>
               <th>Acciones</th>
@@ -429,8 +520,21 @@ function irCredencial(id) {
           <tbody>
             <tr v-for="c in filteredCitizens" :key="c.id">
               <td><strong>{{ c.id }}</strong></td>
-              <td>{{ fullName(c) }}</td>
-              <td>{{ c.ocupacion }}</td>
+              <td>
+                <div style="font-weight: 600;">{{ fullName(c) }}</div>
+                <div class="muted-cell" style="font-size: 11.5px;">{{ c.ocupacion }}</div>
+              </td>
+              <td>{{ getDomicilioPrincipal(c) }}</td>
+              <td>
+                <span
+                  class="badge"
+                  :class="getCargoActual(c) === 'Sin cargo' ? 'badge-neutral' : 'badge-primary'"
+                >
+                  {{ getCargoActual(c) }}
+                </span>
+              </td>
+              <td><strong>{{ getResumenAsistencia(c, 'asambleas') }}</strong></td>
+              <td><strong>{{ getResumenAsistencia(c, 'tequios') }}</strong></td>
               <td>
                 <span class="badge" :class="c.residencia === 'Vive en la comunidad' ? 'badge-primary' : 'badge-warning'">
                   {{ c.residencia === 'Vive en la comunidad' ? 'En comunidad' : 'Vive fuera' }}
@@ -459,7 +563,7 @@ function irCredencial(id) {
               </td>
             </tr>
             <tr v-if="!filteredCitizens.length">
-              <td colspan="6" class="empty-cell">No hay ciudadanos que coincidan con el filtro.</td>
+              <td colspan="9" class="empty-cell">No hay ciudadanos que coincidan con el filtro.</td>
             </tr>
           </tbody>
         </table>
@@ -717,6 +821,7 @@ function irCredencial(id) {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+  align-items: center;
 }
 
 .search-wrap {
@@ -739,7 +844,11 @@ function irCredencial(id) {
 
 .filter-select {
   width: auto;
-  min-width: 190px;
+  min-width: 180px;
+}
+
+.export-btn {
+  white-space: nowrap;
 }
 
 .row-actions {
@@ -759,6 +868,7 @@ function irCredencial(id) {
   font-weight: 600;
   font-size: 12.5px;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .link-btn:hover {
